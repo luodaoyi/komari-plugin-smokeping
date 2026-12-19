@@ -623,7 +623,10 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
         return '<div class="sp-chart-card">' +
           '<div class="sp-card-top">' +
             '<div class="sp-card-title">' + esc(p.target.name) + ' · ' + esc((p.node.region || "") + " " + p.node.name) + '</div>' +
-            '<div class="sp-card-meta">' + esc(p.target.probe_type.toUpperCase()) + ' · ' + p.target.step_sec + 's × ' + p.target.pings + '包</div>' +
+            '<div style="display:flex;align-items:center;gap:8px;">' +
+              '<button type="button" class="sp-icon-btn" id="spReset_' + idx + '" style="display:none;height:22px;padding:0 7px;font-size:11px;">重置缩放</button>' +
+              '<div class="sp-card-meta">' + esc(p.target.probe_type.toUpperCase()) + ' · ' + p.target.step_sec + 's × ' + p.target.pings + '包</div>' +
+            '</div>' +
           '</div>' +
           '<div class="sp-canvas-wrap"><canvas id="' + cid + '"></canvas></div>' +
           '<div class="sp-card-legend" id="spLg_' + idx + '">加载中...</div>' +
@@ -644,26 +647,53 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
               '<span>均值 <b>' + (lg.median_avg ?? "-") + ' ms</b></span>' +
               '<span>范围 <b>' + (lg.median_min ?? "-") + '~' + (lg.median_max ?? "-") + ' ms</b></span>' +
               '<span>丢包 <b>' + (lg.loss_avg !== null && lg.loss_avg !== undefined ? lg.loss_avg.toFixed(2) + "%" : "-") + '</b></span>' +
-              '<span>σ <b>' + (lg.stddev_avg !== null && lg.stddev_avg !== undefined ? lg.stddev_avg.toFixed(2) + " ms" : "-") + '</b></span>';
+              '<span>σ <b>' + (lg.stddev_avg !== null && lg.stddev_avg !== undefined ? lg.stddev_avg.toFixed(2) + " ms" : "-") + '</b></span>' +
+              '<span style="margin-left:auto;opacity:0.75;">滚轮缩放 · 拖动平移 · 双击重置</span>';
           }
           var cv = document.getElementById("spCv_" + idx);
           if (cv) {
-            drawCanvas(cv, rd.buckets || [], rd, sj.server_time || Math.floor(Date.now() / 1000));
-            bindHover(cv);
+            var endTs = sj.server_time || Math.floor(Date.now() / 1000);
+            var winSec = rd.window_sec || 108000;
+            cv._spState = {
+              buckets: rd.buckets || [],
+              rd: rd,
+              fullStart: endTs - winSec,
+              fullEnd: endTs,
+              viewStart: endTs - winSec,
+              viewEnd: endTs,
+              hoverTs: null,
+              resetBtn: document.getElementById("spReset_" + idx),
+            };
+            renderWidgetChart(cv);
+            bindChartInteract(cv);
           }
         } catch (err) {}
       }));
     } catch (e) {}
   }
 
-  function drawCanvas(cv, buckets, rd, serverTime) {
+  function fmtAxisTime(ts, spanSec) {
+    var d = new Date(ts * 1000);
+    var pad = function (n) { return String(n).padStart(2, "0"); };
+    if (spanSec <= 48 * 3600) return pad(d.getHours()) + ":" + pad(d.getMinutes());
+    return pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":00";
+  }
+
+  function renderWidgetChart(cv) {
+    var st = cv._spState;
+    if (!st) return;
+    var buckets = st.buckets, rd = st.rd;
+    var isZoomed = (st.viewEnd - st.viewStart) < (st.fullEnd - st.fullStart) - 2;
+    if (st.resetBtn) st.resetBtn.style.display = isZoomed ? "inline-flex" : "none";
+
     var wrap = cv.parentElement;
     var availW = wrap ? (wrap.clientWidth - 28) : 560;
     var W = Math.max(280, Math.floor(availW));
-    var H = 172;
+    var H = 186;
     var dpr = window.devicePixelRatio || 1;
     cv.style.width = W + "px";
     cv.style.height = H + "px";
+    cv.style.cursor = buckets.length ? (st.dragging ? "grabbing" : "grab") : "default";
     cv.width = Math.round(W * dpr);
     cv.height = Math.round(H * dpr);
     var ctx = cv.getContext("2d");
@@ -677,11 +707,10 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
     var textC = cs.getPropertyValue("--sp-subtle").trim();
     var smokeRgb = cs.getPropertyValue("--sp-smoke").trim();
 
-    var padL = 48, padR = 10, padT = 16, padB = 20;
+    var padL = 48, padR = 12, padT = 12, padB = 24;
     var plotW = W - padL - padR, plotH = H - padT - padB;
-    var winSec = rd.window_sec || 108000;
-    var endTs = serverTime || Math.floor(Date.now() / 1000);
-    var startTs = endTs - winSec;
+    var startTs = st.viewStart, endTs = st.viewEnd;
+    var spanSec = Math.max(60, endTs - startTs);
 
     if (!buckets || !buckets.length) {
       ctx.strokeStyle = gridC;
@@ -694,17 +723,35 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       return;
     }
 
-    var highs = [];
+    var stepSec = rd.step_sec || 60;
+    var vis = [];
     for (var i = 0; i < buckets.length; i++) {
-      var b = buckets[i];
-      if (b.q && b.q.length === 21) highs.push(b.q[19], b.q[20]);
-      else if (b.median !== null) highs.push(b.median);
+      var bk = buckets[i];
+      if (bk.ts >= startTs - stepSec && bk.ts <= endTs + stepSec) vis.push(bk);
+    }
+
+    var lows = [], highs = [];
+    var srcList = vis.length ? vis : buckets;
+    for (var i = 0; i < srcList.length; i++) {
+      var b = srcList[i];
+      if (b.q && b.q.length === 21) { lows.push(b.q[0]); highs.push(b.q[19], b.q[20]); }
+      else if (b.median !== null) { lows.push(b.median); highs.push(b.median); }
     }
     highs.sort(function (a, b) { return a - b; });
+    lows.sort(function (a, b) { return a - b; });
     var p98 = highs.length ? highs[Math.min(highs.length - 1, Math.floor(highs.length * 0.98))] : 100;
-    var yMax = Math.ceil(Math.max(10, Math.min(Math.max.apply(null, highs) * 1.12, p98 * 1.45)) / 10) * 10;
-    var xOf = function (ts) { return padL + ((ts - startTs) / Math.max(1, winSec)) * plotW; };
-    var yOf = function (v) { return padT + plotH - (Math.min(yMax, Math.max(0, v)) / yMax) * plotH; };
+    var rawMax = highs.length ? Math.min(Math.max.apply(null, highs) * 1.12, p98 * 1.45) : 100;
+    var rawMin = lows.length ? lows[0] : 0;
+    var yMin = 0;
+    if (isZoomed && lows.length && rawMax > rawMin && (st.viewEnd - st.viewStart) < (st.fullEnd - st.fullStart) * 0.65) {
+      var padRange = Math.max(2, (rawMax - rawMin) * 0.15);
+      yMin = Math.max(0, Math.floor((rawMin - padRange) / 5) * 5);
+    }
+    var yMax = Math.max(yMin + 10, Math.ceil(rawMax / 5) * 5);
+    var ySpan = Math.max(1, yMax - yMin);
+
+    var xOf = function (ts) { return padL + ((ts - startTs) / spanSec) * plotW; };
+    var yOf = function (v) { return padT + plotH - ((Math.min(yMax, Math.max(yMin, v)) - yMin) / ySpan) * plotH; };
 
     ctx.strokeStyle = gridC;
     ctx.lineWidth = 1;
@@ -712,23 +759,36 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
     ctx.font = "500 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
     ctx.textAlign = "right";
     for (var g = 0; g <= 3; g++) {
-      var val = (yMax * g) / 3, y = Math.floor(yOf(val)) + 0.5;
+      var val = yMin + (ySpan * g) / 3, y = Math.floor(yOf(val)) + 0.5;
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
       ctx.fillText(Math.round(val) + "ms", padL - 6, y + 4);
     }
 
-    var stepPx = Math.max(2, ((rd.step_sec || 300) / winSec) * plotW);
-    for (var s = 0; s < buckets.length; s++) {
-      var bk = buckets[s], x = xOf(bk.ts);
+    ctx.textAlign = "center";
+    for (var xt = 0; xt <= 4; xt++) {
+      var ts = startTs + (spanSec * xt) / 4;
+      var x = Math.floor(xOf(ts)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+      ctx.fillText(fmtAxisTime(ts, spanSec), x, H - 6);
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(padL, padT, plotW, plotH);
+    ctx.clip();
+
+    var stepPx = Math.max(2, (stepSec / spanSec) * plotW);
+    for (var s = 0; s < vis.length; s++) {
+      var bk = vis[s], x = xOf(bk.ts);
       if (bk.loss_pct >= 99.5) {
         ctx.fillStyle = "rgba(220,38,38,0.22)";
         ctx.fillRect(x - stepPx / 2, padT, stepPx, plotH);
       }
     }
 
-    var maxGap = Math.max(180, (rd.step_sec || 300) * 3.5);
+    var maxGap = Math.max(180, stepSec * 3.5);
     for (var band = 0; band < 10; band++) {
-      ctx.fillStyle = "rgba(" + smokeRgb + "," + (0.075 + (band / 10) * 0.065).toFixed(3) + ")";
+      ctx.fillStyle = "rgba(" + smokeRgb + "," + (0.07 + (band / 10) * 0.065).toFixed(3) + ")";
       var run = [];
       var flush = function () {
         if (!run.length) return;
@@ -740,8 +800,8 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
         for (var j = run.length - 1; j >= 0; j--) ctx.lineTo(xOf(run[j].ts), yOf(run[j].q[band]));
         ctx.closePath(); ctx.fill(); run = [];
       };
-      for (var i = 0; i < buckets.length; i++) {
-        var b = buckets[i];
+      for (var i = 0; i < vis.length; i++) {
+        var b = vis[i];
         if (!b.q || b.q.length !== 21) { flush(); continue; }
         if (run.length && b.ts - run[run.length - 1].ts > maxGap) flush();
         run.push(b);
@@ -749,43 +809,160 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       flush();
     }
 
+    // 柔和 P10 / P90 边界包络线
+    ctx.strokeStyle = "rgba(" + smokeRgb + ",0.28)";
+    ctx.lineWidth = 1;
+    for (var i = 1; i < vis.length; i++) {
+      var prev = vis[i - 1], cur = vis[i];
+      if (!prev.q || !cur.q || prev.q.length !== 21 || cur.q.length !== 21 || cur.ts - prev.ts > maxGap) continue;
+      ctx.beginPath(); ctx.moveTo(xOf(prev.ts), yOf(prev.q[18])); ctx.lineTo(xOf(cur.ts), yOf(cur.q[18])); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(xOf(prev.ts), yOf(prev.q[2])); ctx.lineTo(xOf(cur.ts), yOf(cur.q[2])); ctx.stroke();
+    }
+
     ctx.lineWidth = 2;
-    for (var i = 1; i < buckets.length; i++) {
-      var prev = buckets[i - 1], cur = buckets[i];
+    for (var i = 1; i < vis.length; i++) {
+      var prev = vis[i - 1], cur = vis[i];
       if (prev.median === null || cur.median === null || cur.ts - prev.ts > maxGap) continue;
       ctx.strokeStyle = lossColor(cur.loss_pct);
       ctx.beginPath(); ctx.moveTo(xOf(prev.ts), yOf(prev.median)); ctx.lineTo(xOf(cur.ts), yOf(cur.median)); ctx.stroke();
     }
 
-    cv._spMeta = { buckets: buckets, padL: padL, padR: padR, plotW: plotW, W: W, startTs: startTs, winSec: winSec };
+    if (st.hoverBest && st.hoverBest.ts >= startTs && st.hoverBest.ts <= endTs) {
+      var hx = Math.floor(xOf(st.hoverBest.ts)) + 0.5;
+      ctx.strokeStyle = "rgba(" + smokeRgb + ",0.45)";
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, padT + plotH); ctx.stroke();
+      ctx.setLineDash([]);
+      if (st.hoverBest.median !== null) {
+        var hy = yOf(st.hoverBest.median);
+        ctx.fillStyle = lossColor(st.hoverBest.loss_pct);
+        ctx.beginPath(); ctx.arc(hx, hy, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = cs.getPropertyValue("--sp-chart").trim();
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    cv._spMeta = { buckets: vis, padL: padL, padR: padR, plotW: plotW, W: W, startTs: startTs, spanSec: spanSec };
   }
 
-  function bindHover(cv) {
+  function bindChartInteract(cv) {
     var tip = document.getElementById("spTip");
-    cv.onmousemove = function (ev) {
+    var st = cv._spState;
+    if (!st) return;
+
+    if (st.resetBtn) {
+      st.resetBtn.onclick = function () {
+        st.viewStart = st.fullStart;
+        st.viewEnd = st.fullEnd;
+        st.hoverBest = null;
+        renderWidgetChart(cv);
+      };
+    }
+
+    cv.addEventListener("wheel", function (ev) {
+      if (!st.buckets.length) return;
+      ev.preventDefault();
       var m = cv._spMeta;
+      if (!m) return;
+      var rc = cv.getBoundingClientRect();
+      var x = Math.max(m.padL, Math.min(m.W - m.padR, ev.clientX - rc.left));
+      var frac = (x - m.padL) / Math.max(1, m.plotW);
+      var span = st.viewEnd - st.viewStart;
+      var fullSpan = st.fullEnd - st.fullStart;
+      var anchor = st.viewStart + frac * span;
+      var minSpan = Math.max(300, (st.rd.step_sec || 60) * 5);
+      var factor = ev.deltaY < 0 ? 0.78 : 1.28;
+      var newSpan = Math.max(minSpan, Math.min(fullSpan, span * factor));
+      var ns = anchor - frac * newSpan;
+      var ne = ns + newSpan;
+      if (ns < st.fullStart) { ns = st.fullStart; ne = ns + newSpan; }
+      if (ne > st.fullEnd) { ne = st.fullEnd; ns = Math.max(st.fullStart, ne - newSpan); }
+      st.viewStart = ns;
+      st.viewEnd = ne;
+      renderWidgetChart(cv);
+    }, { passive: false });
+
+    cv.onpointerdown = function (ev) {
+      if (ev.button !== 0 || !st.buckets.length) return;
+      cv.setPointerCapture(ev.pointerId);
+      st.dragging = true;
+      st.dragStartX = ev.clientX;
+      st.dragOrigStart = st.viewStart;
+      st.dragOrigEnd = st.viewEnd;
+      renderWidgetChart(cv);
+    };
+    cv.onpointermove = function (ev) {
+      var m = cv._spMeta;
+      if (st.dragging && cv.hasPointerCapture(ev.pointerId)) {
+        var span = st.dragOrigEnd - st.dragOrigStart;
+        var fullSpan = st.fullEnd - st.fullStart;
+        var plotW = m ? m.plotW : 500;
+        var dt = -((ev.clientX - st.dragStartX) / Math.max(1, plotW)) * span;
+        var ns = st.dragOrigStart + dt;
+        var ne = st.dragOrigEnd + dt;
+        if (ns < st.fullStart) { ns = st.fullStart; ne = ns + span; }
+        if (ne > st.fullEnd) { ne = st.fullEnd; ns = Math.max(st.fullStart, ne - span); }
+        if (span >= fullSpan - 1) { ns = st.fullStart; ne = st.fullEnd; }
+        st.viewStart = ns;
+        st.viewEnd = ne;
+        tip.style.display = "none";
+        renderWidgetChart(cv);
+        return;
+      }
       if (!m || !m.buckets.length) return;
       var rc = cv.getBoundingClientRect();
       var x = ev.clientX - rc.left;
-      if (x < m.padL || x > m.W - m.padR) { tip.style.display = "none"; return; }
-      var targetTs = m.startTs + ((x - m.padL) / m.plotW) * m.winSec;
+      if (x < m.padL || x > m.W - m.padR) {
+        if (st.hoverBest) { st.hoverBest = null; renderWidgetChart(cv); }
+        tip.style.display = "none";
+        return;
+      }
+      var targetTs = m.startTs + ((x - m.padL) / m.plotW) * m.spanSec;
       var best = null, dist = Infinity;
       for (var i = 0; i < m.buckets.length; i++) {
         var d = Math.abs(m.buckets[i].ts - targetTs);
         if (d < dist) { dist = d; best = m.buckets[i]; }
       }
-      if (!best || dist > Math.max(300, m.winSec / 35)) { tip.style.display = "none"; return; }
-      var dt = new Date(best.ts * 1000);
+      if (!best || dist > Math.max(300, m.spanSec / 35)) {
+        if (st.hoverBest) { st.hoverBest = null; renderWidgetChart(cv); }
+        tip.style.display = "none";
+        return;
+      }
+      if (!st.hoverBest || st.hoverBest.ts !== best.ts) {
+        st.hoverBest = best;
+        renderWidgetChart(cv);
+      }
+      var dt2 = new Date(best.ts * 1000);
       var pad = function (n) { return String(n).padStart(2, "0"); };
-      var tsStr = (dt.getMonth()+1) + "-" + pad(dt.getDate()) + " " + pad(dt.getHours()) + ":" + pad(dt.getMinutes());
+      var tsStr = (dt2.getMonth()+1) + "-" + pad(dt2.getDate()) + " " + pad(dt2.getHours()) + ":" + pad(dt2.getMinutes());
       tip.innerHTML = "<b>" + tsStr + "</b><br>中位数: <b>" + (best.median ?? "-") + " ms</b>" +
-        (best.q ? " (" + best.q[0] + "~" + best.q[20] + "ms)" : "") +
+        (best.q ? "<br>P10–P90: " + best.q[2] + "~" + best.q[18] + "ms · 全距 " + best.q[0] + "~" + best.q[20] + "ms" : "") +
         "<br>丢包: " + best.loss + "/" + best.pings + " (" + best.loss_pct.toFixed(1) + "%) · σ=" + (best.stddev ?? "-") + "ms";
       tip.style.display = "block";
-      tip.style.left = Math.min(window.innerWidth - 210, ev.clientX + 12) + "px";
-      tip.style.top = Math.min(window.innerHeight - 90, ev.clientY + 12) + "px";
+      tip.style.left = Math.min(window.innerWidth - 230, ev.clientX + 12) + "px";
+      tip.style.top = Math.min(window.innerHeight - 105, ev.clientY + 12) + "px";
     };
-    cv.onmouseleave = function () { tip.style.display = "none"; };
+    var endDrag = function (ev) {
+      if (st.dragging) {
+        st.dragging = false;
+        try { cv.releasePointerCapture(ev.pointerId); } catch (err) {}
+        renderWidgetChart(cv);
+      }
+    };
+    cv.onpointerup = endDrag;
+    cv.onpointercancel = endDrag;
+    cv.ondblclick = function () {
+      st.viewStart = st.fullStart;
+      st.viewEnd = st.fullEnd;
+      renderWidgetChart(cv);
+    };
+    cv.onmouseleave = function () {
+      tip.style.display = "none";
+      if (st.hoverBest) { st.hoverBest = null; renderWidgetChart(cv); }
+    };
   }
 
   function isDialogLight(el) {
