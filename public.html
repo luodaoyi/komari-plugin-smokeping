@@ -155,6 +155,10 @@
     padding: 12px 14px;
     position: relative;
   }
+  .card.chart-active {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
   .card-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
   .card-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
   .card-head span { font-size: 11px; color: var(--subtle); font-family: ui-monospace, monospace; }
@@ -434,7 +438,13 @@ function drawSmokeChart(canvas) {
   const H = 236;
   canvas.style.width = W + "px";
   canvas.style.height = H + "px";
-  canvas.style.cursor = buckets.length ? (st.dragging ? "grabbing" : "grab") : "default";
+  canvas.style.cursor = !buckets.length ? "default" : (!st.active ? "pointer" : (st.dragging ? "grabbing" : "grab"));
+  if (st.cardEl) st.cardEl.classList.toggle("chart-active", !!st.active);
+  if (st.hintEl) {
+    st.hintEl.textContent = st.active
+      ? "已激活 · 滚轮缩放 · 拖动平移 · 点空白/Esc 退出"
+      : "点击图表启用缩放/拖动";
+  }
   canvas.width = Math.round(W * dpr);
   canvas.height = Math.round(H * dpr);
   const ctx = canvas.getContext("2d");
@@ -633,7 +643,7 @@ function renderSeriesCharts(resp) {
           <span>平均丢包 <b>${lg.loss_avg !== null && lg.loss_avg !== undefined ? lg.loss_avg.toFixed(2) + "%" : "-"}</b></span>
           <span>最大丢包 <b>${lg.loss_max !== null && lg.loss_max !== undefined ? lg.loss_max.toFixed(1) + "%" : "-"}</b></span>
           <span>抖动(σ) <b>${lg.stddev_avg !== null && lg.stddev_avg !== undefined ? lg.stddev_avg.toFixed(2) + " ms" : "-"}</b></span>
-          <span style="margin-left:auto;">滚轮缩放 · 拖动平移 · 双击重置</span>
+          <span class="hint-txt" style="margin-left:auto;">点击图表启用缩放/拖动</span>
         </div>
       </div>
     `;
@@ -644,6 +654,7 @@ function renderSeriesCharts(resp) {
     const cv = document.getElementById("cv_" + r.key);
     const rd = resp.ranges?.[r.key];
     const winSec = rd?.window_sec || 10800;
+    const cardEl = cv.closest(".card");
     cv._state = {
       rangeKey: r.key,
       rangeData: rd,
@@ -652,7 +663,10 @@ function renderSeriesCharts(resp) {
       viewStart: endTs - winSec,
       viewEnd: endTs,
       hoverBest: null,
+      active: false,
       dragging: false,
+      cardEl,
+      hintEl: cardEl ? cardEl.querySelector(".hint-txt") : null,
       resetBtn: document.getElementById("reset_" + r.key),
     };
     drawSmokeChart(cv);
@@ -660,13 +674,38 @@ function renderSeriesCharts(resp) {
   }
 }
 
+function deactivatePublicCharts(exceptCv) {
+  const tip = document.getElementById("tooltip");
+  if (tip) tip.style.display = "none";
+  document.querySelectorAll("#chartsArea canvas").forEach((other) => {
+    if (other !== exceptCv && other._state && other._state.active) {
+      other._state.active = false;
+      other._state.dragging = false;
+      other._state.hoverBest = null;
+      drawSmokeChart(other);
+    }
+  });
+}
+
 function bindCanvasHover(canvas) {
   const tip = document.getElementById("tooltip");
   const st = canvas._state;
   if (!st) return;
 
+  if (!window.__spPublicChartGlobalBound) {
+    window.__spPublicChartGlobalBound = true;
+    document.addEventListener("pointerdown", (ev) => {
+      if (ev.target && ev.target.closest && ev.target.closest("#chartsArea canvas")) return;
+      deactivatePublicCharts(null);
+    });
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") deactivatePublicCharts(null);
+    });
+  }
+
   if (st.resetBtn) {
-    st.resetBtn.addEventListener("click", () => {
+    st.resetBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
       st.viewStart = st.fullStart;
       st.viewEnd = st.fullEnd;
       st.hoverBest = null;
@@ -674,60 +713,8 @@ function bindCanvasHover(canvas) {
     });
   }
 
-  canvas.addEventListener("wheel", (ev) => {
-    const buckets = st.rangeData?.buckets || [];
-    if (!buckets.length) return;
-    ev.preventDefault();
+  const updateHover = (ev) => {
     const m = canvas._meta;
-    if (!m) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = Math.max(m.padL, Math.min(m.W - m.padR, ev.clientX - rect.left));
-    const frac = (x - m.padL) / Math.max(1, m.plotW);
-    const span = st.viewEnd - st.viewStart;
-    const fullSpan = st.fullEnd - st.fullStart;
-    const anchor = st.viewStart + frac * span;
-    const minSpan = Math.max(300, (st.rangeData?.step_sec || 60) * 5);
-    const factor = ev.deltaY < 0 ? 0.78 : 1.28;
-    const newSpan = Math.max(minSpan, Math.min(fullSpan, span * factor));
-    let ns = anchor - frac * newSpan;
-    let ne = ns + newSpan;
-    if (ns < st.fullStart) { ns = st.fullStart; ne = ns + newSpan; }
-    if (ne > st.fullEnd) { ne = st.fullEnd; ns = Math.max(st.fullStart, ne - newSpan); }
-    st.viewStart = ns;
-    st.viewEnd = ne;
-    drawSmokeChart(canvas);
-  }, { passive: false });
-
-  canvas.addEventListener("pointerdown", (ev) => {
-    const buckets = st.rangeData?.buckets || [];
-    if (ev.button !== 0 || !buckets.length) return;
-    canvas.setPointerCapture(ev.pointerId);
-    st.dragging = true;
-    st.dragStartX = ev.clientX;
-    st.dragOrigStart = st.viewStart;
-    st.dragOrigEnd = st.viewEnd;
-    drawSmokeChart(canvas);
-  });
-
-  canvas.addEventListener("pointermove", (ev) => {
-    const m = canvas._meta;
-    if (st.dragging && canvas.hasPointerCapture(ev.pointerId)) {
-      const span = st.dragOrigEnd - st.dragOrigStart;
-      const fullSpan = st.fullEnd - st.fullStart;
-      const plotW = m ? m.plotW : 500;
-      const dt = -((ev.clientX - st.dragStartX) / Math.max(1, plotW)) * span;
-      let ns = st.dragOrigStart + dt;
-      let ne = st.dragOrigEnd + dt;
-      if (ns < st.fullStart) { ns = st.fullStart; ne = ns + span; }
-      if (ne > st.fullEnd) { ne = st.fullEnd; ns = Math.max(st.fullStart, ne - span); }
-      if (span >= fullSpan - 1) { ns = st.fullStart; ne = st.fullEnd; }
-      st.viewStart = ns;
-      st.viewEnd = ne;
-      tip.style.display = "none";
-      drawSmokeChart(canvas);
-      return;
-    }
-
     if (!m || !m.buckets.length) return;
     const rect = canvas.getBoundingClientRect();
     const x = ev.clientX - rect.left;
@@ -761,6 +748,71 @@ function bindCanvasHover(canvas) {
     tip.style.display = "block";
     tip.style.left = Math.min(window.innerWidth - 230, ev.clientX + 14) + "px";
     tip.style.top = Math.min(window.innerHeight - 110, ev.clientY + 14) + "px";
+  };
+
+  canvas.addEventListener("wheel", (ev) => {
+    if (!st.active) return;
+    const buckets = st.rangeData?.buckets || [];
+    if (!buckets.length) return;
+    ev.preventDefault();
+    const m = canvas._meta;
+    if (!m) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.max(m.padL, Math.min(m.W - m.padR, ev.clientX - rect.left));
+    const frac = (x - m.padL) / Math.max(1, m.plotW);
+    const span = st.viewEnd - st.viewStart;
+    const fullSpan = st.fullEnd - st.fullStart;
+    const anchor = st.viewStart + frac * span;
+    const minSpan = Math.max(300, (st.rangeData?.step_sec || 60) * 5);
+    const factor = ev.deltaY < 0 ? 0.78 : 1.28;
+    const newSpan = Math.max(minSpan, Math.min(fullSpan, span * factor));
+    let ns = anchor - frac * newSpan;
+    let ne = ns + newSpan;
+    if (ns < st.fullStart) { ns = st.fullStart; ne = ns + newSpan; }
+    if (ne > st.fullEnd) { ne = st.fullEnd; ns = Math.max(st.fullStart, ne - newSpan); }
+    st.viewStart = ns;
+    st.viewEnd = ne;
+    drawSmokeChart(canvas);
+  }, { passive: false });
+
+  canvas.addEventListener("pointerdown", (ev) => {
+    const buckets = st.rangeData?.buckets || [];
+    if (ev.button !== 0 || !buckets.length) return;
+    if (!st.active) {
+      deactivatePublicCharts(canvas);
+      st.active = true;
+      drawSmokeChart(canvas);
+      updateHover(ev);
+      return;
+    }
+    canvas.setPointerCapture(ev.pointerId);
+    st.dragging = true;
+    st.dragStartX = ev.clientX;
+    st.dragOrigStart = st.viewStart;
+    st.dragOrigEnd = st.viewEnd;
+    drawSmokeChart(canvas);
+  });
+
+  canvas.addEventListener("pointermove", (ev) => {
+    if (!st.active) return;
+    const m = canvas._meta;
+    if (st.dragging && canvas.hasPointerCapture(ev.pointerId)) {
+      const span = st.dragOrigEnd - st.dragOrigStart;
+      const fullSpan = st.fullEnd - st.fullStart;
+      const plotW = m ? m.plotW : 500;
+      const dt = -((ev.clientX - st.dragStartX) / Math.max(1, plotW)) * span;
+      let ns = st.dragOrigStart + dt;
+      let ne = st.dragOrigEnd + dt;
+      if (ns < st.fullStart) { ns = st.fullStart; ne = ns + span; }
+      if (ne > st.fullEnd) { ne = st.fullEnd; ns = Math.max(st.fullStart, ne - span); }
+      if (span >= fullSpan - 1) { ns = st.fullStart; ne = st.fullEnd; }
+      st.viewStart = ns;
+      st.viewEnd = ne;
+      tip.style.display = "none";
+      drawSmokeChart(canvas);
+      return;
+    }
+    updateHover(ev);
   });
 
   const endDrag = (ev) => {
@@ -773,6 +825,7 @@ function bindCanvasHover(canvas) {
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", endDrag);
   canvas.addEventListener("dblclick", () => {
+    if (!st.active) return;
     st.viewStart = st.fullStart;
     st.viewEnd = st.fullEnd;
     drawSmokeChart(canvas);
