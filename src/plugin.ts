@@ -173,7 +173,7 @@ const NAV_INJECT_SCRIPT = `<script>
     a.target = '_blank';
     a.rel = 'noopener';
     a.textContent = 'SmokePing 烟雾图';
-    a.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:9999;padding:7px 13px;border-radius:999px;background:rgba(15,23,42,0.88);color:#e2e8f0;font-size:12px;font-weight:600;text-decoration:none;border:1px solid rgba(56,189,248,0.45);box-shadow:0 4px 14px rgba(0,0,0,0.25);backdrop-filter:blur(6px);';
+    a.style.cssText = 'position:fixed;left:18px;bottom:18px;z-index:9999;padding:7px 13px;border-radius:999px;background:rgba(15,23,42,0.88);color:#e2e8f0;font-size:12px;font-weight:600;text-decoration:none;border:1px solid rgba(56,189,248,0.45);box-shadow:0 4px 14px rgba(0,0,0,0.25);backdrop-filter:blur(6px);';
     a.onmouseenter = function(){ a.style.borderColor = '#38bdf8'; a.style.color = '#fff'; };
     a.onmouseleave = function(){ a.style.borderColor = 'rgba(56,189,248,0.45)'; a.style.color = '#e2e8f0'; };
     document.body && document.body.appendChild(a);
@@ -194,13 +194,13 @@ definePlugin({
         return jsonResponse(res, { ok: false, error: "forbidden" }, 403);
       }
       res.statusCode = 302;
-      res.setHeader("Location", "/api/plugins/smokeping/pages/public.html");
+      res.setHeader("Location", "/api/plugin/smokeping/public.html");
       res.end("");
     });
 
     // 2. 健康检查
     server.route("GET", "/api/plugin/smokeping/health", (_req, res) => {
-      jsonResponse(res, { ok: true, plugin: "smokeping", version: "0.1.0", time: Math.floor(Date.now() / 1000) });
+      jsonResponse(res, { ok: true, plugin: "smokeping", version: "0.1.1", time: Math.floor(Date.now() / 1000) });
     });
 
     // 3. Agent 拉取自己待执行的 SmokePing 靶点列表
