@@ -52,18 +52,53 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   --sp-shadow: 0 24px 60px rgba(0, 0, 0, 0.28), 0 0 0 1px #d4d4d8;
 }
 
-#sp-widget-root .sp-overlay {
+#sp-widget-root .sp-drawer {
   display: none !important;
   position: fixed !important;
-  inset: 0 !important;
-  background: rgba(9, 9, 11, 0.56) !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 16px !important;
+  top: 16px !important;
+  right: 16px !important;
+  bottom: 16px !important;
+  width: 472px !important;
+  max-width: calc(100vw - 24px) !important;
+  background: var(--sp-bg) !important;
+  border-radius: 6px !important;
+  box-shadow: var(--sp-shadow) !important;
+  color: var(--sp-text) !important;
+  flex-direction: column !important;
+  overflow: visible !important;
   pointer-events: auto !important;
   z-index: 100000 !important;
 }
-#sp-widget-root .sp-overlay.sp-open { display: flex !important; }
+#sp-widget-root .sp-drawer.sp-open { display: flex !important; }
+#sp-widget-root .sp-drawer-inner {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 6px !important;
+  overflow: hidden !important;
+}
+#sp-widget-root .sp-collapse-ear {
+  position: absolute !important;
+  left: -22px !important;
+  top: 50% !important;
+  margin-top: -28px !important;
+  width: 22px !important;
+  height: 56px !important;
+  background: var(--sp-bg) !important;
+  border: 1px solid var(--sp-border) !important;
+  border-right: none !important;
+  border-radius: 5px 0 0 5px !important;
+  color: var(--sp-muted) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  box-shadow: -4px 0 12px rgba(0, 0, 0, 0.14) !important;
+}
+#sp-widget-root .sp-collapse-ear:hover { color: var(--sp-text) !important; background: var(--sp-surface) !important; }
 
 #sp-widget-root .sp-fab {
   position: fixed !important;
@@ -96,39 +131,27 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
 }
 #sp-widget-root .sp-fab-dot.alert { background: var(--sp-err) !important; }
 
-#sp-widget-root .sp-panel {
-  width: 680px !important;
-  max-width: 100% !important;
-  max-height: 82vh !important;
-  background: var(--sp-bg) !important;
-  border-radius: 6px !important;
-  box-shadow: var(--sp-shadow) !important;
-  color: var(--sp-text) !important;
-  display: flex !important;
-  flex-direction: column !important;
-  overflow: hidden !important;
-}
-
 #sp-widget-root .sp-hd {
-  height: 48px !important;
-  padding: 0 16px !important;
+  height: 46px !important;
+  padding: 0 12px !important;
   background: var(--sp-bg) !important;
   border-bottom: 1px solid var(--sp-border) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  gap: 12px !important;
+  gap: 8px !important;
   flex-shrink: 0 !important;
 }
 #sp-widget-root .sp-hd-l {
   display: flex !important;
   align-items: center !important;
-  gap: 8px !important;
+  gap: 6px !important;
   font-weight: 600 !important;
-  font-size: 14px !important;
+  font-size: 13px !important;
   color: var(--sp-text) !important;
+  white-space: nowrap !important;
 }
-#sp-widget-root .sp-hd-r { display: flex !important; align-items: center !important; gap: 8px !important; }
+#sp-widget-root .sp-hd-r { display: flex !important; align-items: center !important; gap: 6px !important; flex-shrink: 0 !important; }
 
 #sp-widget-root .sp-seg {
   display: inline-flex !important;
@@ -341,6 +364,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
 
   var GH_URL = "${GITHUB_REPO_URL}";
   var POS_KEY = "sp_fab_pos_v3";
+  var OPEN_KEY = "sp_drawer_open_v1";
   var curRange = "30h";
   var isOpen = false;
   var fabDragging = false;
@@ -432,18 +456,19 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       root = document.createElement("div");
       root.id = "sp-widget-root";
       root.innerHTML =
-        '<button type="button" class="sp-fab" id="spFabBtn" data-km-fab="true" data-km-fab-id="smokeping-widget" title="SmokePing 延迟与抖动监控">' +
+        '<button type="button" class="sp-fab" id="spFabBtn" data-km-fab="true" data-km-fab-id="smokeping-widget" title="展开 SmokePing 右侧监控面板">' +
           '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
             '<path d="M2 12h3l2.5-6 4 12 3-8 2.5 2H22"/>' +
           '</svg>' +
           '<span class="sp-fab-dot" id="spFabDot"></span>' +
         '</button>' +
-        '<div class="sp-overlay" id="spOverlay">' +
-          '<div class="sp-panel" id="spPanel">' +
+        '<div class="sp-drawer" id="spDrawer">' +
+          '<button type="button" class="sp-collapse-ear" id="spCollapseEar" title="折叠到右侧">›</button>' +
+          '<div class="sp-drawer-inner" id="spPanel">' +
             '<div class="sp-hd">' +
               '<div class="sp-hd-l">' +
-                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l2.5-6 4 12 3-8 2.5 2H22"/></svg>' +
-                '<span>SmokePing 延迟与抖动</span>' +
+                '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l2.5-6 4 12 3-8 2.5 2H22"/></svg>' +
+                '<span>SmokePing</span>' +
               '</div>' +
               '<div class="sp-hd-r">' +
                 '<div class="sp-seg">' +
@@ -452,8 +477,8 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
                   '<button type="button" class="sp-seg-btn" data-range="10d">10d</button>' +
                   '<button type="button" class="sp-seg-btn" data-range="400d">400d</button>' +
                 '</div>' +
-                '<button type="button" class="sp-icon-btn" id="spRefreshBtn">刷新</button>' +
-                '<button type="button" class="sp-icon-btn" id="spCloseBtn">✕</button>' +
+                '<button type="button" class="sp-icon-btn" id="spRefreshBtn" title="刷新">刷新</button>' +
+                '<button type="button" class="sp-icon-btn" id="spCloseBtn" title="折叠收起">收起 ›</button>' +
               '</div>' +
             '</div>' +
             '<div class="sp-body">' +
@@ -477,6 +502,9 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       document.body && document.body.appendChild(root);
       bindEvents();
       placeFab();
+      try {
+        if (localStorage.getItem(OPEN_KEY) === "1") openPanel();
+      } catch (e) {}
     } else {
       root.style.setProperty("display", "block", "important");
     }
@@ -505,9 +533,10 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
 
   function bindEvents() {
     var fab = document.getElementById("spFabBtn");
-    var overlay = document.getElementById("spOverlay");
+    var drawer = document.getElementById("spDrawer");
     var panel = document.getElementById("spPanel");
     var closeBtn = document.getElementById("spCloseBtn");
+    var earBtn = document.getElementById("spCollapseEar");
     var dragging = false, sx = 0, sy = 0, ol = 0, ot = 0;
 
     fab.onpointerdown = function (e) {
@@ -546,10 +575,17 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       }
     };
 
-    window.addEventListener("resize", placeFab);
+    window.addEventListener("resize", function () {
+      placeFab();
+      if (isOpen && drawer) {
+        drawer.querySelectorAll("canvas").forEach(function (cv) {
+          if (cv._spState) renderWidgetChart(cv);
+        });
+      }
+    });
 
     closeBtn.onclick = function () { closePanel(); };
-    overlay.onclick = function (e) { if (e.target === overlay) closePanel(); };
+    if (earBtn) earBtn.onclick = function () { closePanel(); };
     document.getElementById("spRefreshBtn").onclick = function () { loadAllCharts(); };
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && isOpen) closePanel(); });
 
@@ -564,15 +600,21 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
 
   function openPanel() {
     isOpen = true;
+    try { localStorage.setItem(OPEN_KEY, "1"); } catch (e) {}
     try { window.dispatchEvent(new CustomEvent("km:floating-card-open", { detail: { sourceId: "smokeping-widget" } })); } catch (e) {}
-    var ov = document.getElementById("spOverlay");
-    if (ov) ov.classList.add("sp-open");
+    var dr = document.getElementById("spDrawer");
+    var fab = document.getElementById("spFabBtn");
+    if (dr) dr.classList.add("sp-open");
+    if (fab) fab.style.setProperty("display", "none", "important");
     loadAllCharts();
   }
   function closePanel() {
     isOpen = false;
-    var ov = document.getElementById("spOverlay");
-    if (ov) ov.classList.remove("sp-open");
+    try { localStorage.setItem(OPEN_KEY, "0"); } catch (e) {}
+    var dr = document.getElementById("spDrawer");
+    var fab = document.getElementById("spFabBtn");
+    if (dr) dr.classList.remove("sp-open");
+    if (fab) fab.style.setProperty("display", "flex", "important");
     var tip = document.getElementById("spTip");
     if (tip) tip.style.display = "none";
   }
