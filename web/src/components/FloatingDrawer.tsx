@@ -233,21 +233,21 @@ export function FloatingDrawer({
             {/* 吸顶固定 KPI 栏 */}
             <div className="px-3.5 py-2 border-b border-[var(--sp-border)] bg-[var(--sp-surface)]/85 shrink-0">
               <div className="grid grid-cols-3 rounded-[6px] border border-[var(--sp-border)] bg-[var(--sp-bg)]/90 overflow-hidden">
-                <div className="px-3 py-1.5 border-r border-[var(--sp-border)] flex items-baseline justify-between gap-2 min-w-0">
-                  <span className="text-[11px] text-[var(--sp-subtle)] font-medium whitespace-nowrap">靶点/链路</span>
-                  <span className="text-[13px] font-semibold text-[var(--sp-text)] tabular-nums truncate">
+                <div className="px-2.5 py-1.5 border-r border-[var(--sp-border)] flex flex-col gap-0.5 min-w-0">
+                  <span className="text-[10.5px] text-[var(--sp-subtle)] font-medium whitespace-nowrap">靶点 / 链路</span>
+                  <span className="text-[12.5px] font-semibold text-[var(--sp-text)] tabular-nums whitespace-nowrap truncate">
                     {kpis.targets}
                   </span>
                 </div>
-                <div className="px-3 py-1.5 border-r border-[var(--sp-border)] flex items-baseline justify-between gap-2 min-w-0">
-                  <span className="text-[11px] text-[var(--sp-subtle)] font-medium whitespace-nowrap">中位延迟</span>
-                  <span className="text-[13px] font-semibold text-[var(--sp-text)] tabular-nums truncate">
+                <div className="px-2.5 py-1.5 border-r border-[var(--sp-border)] flex flex-col gap-0.5 min-w-0">
+                  <span className="text-[10.5px] text-[var(--sp-subtle)] font-medium whitespace-nowrap">中位延迟</span>
+                  <span className="text-[12.5px] font-semibold text-[var(--sp-text)] tabular-nums whitespace-nowrap truncate">
                     {kpis.med}
                   </span>
                 </div>
-                <div className="px-3 py-1.5 flex items-baseline justify-between gap-2 min-w-0">
-                  <span className="text-[11px] text-[var(--sp-subtle)] font-medium whitespace-nowrap">状态</span>
-                  <span className="text-[13px] font-semibold text-[var(--sp-text)] tabular-nums truncate">
+                <div className="px-2.5 py-1.5 flex flex-col gap-0.5 min-w-0">
+                  <span className="text-[10.5px] text-[var(--sp-subtle)] font-medium whitespace-nowrap">链路状态</span>
+                  <span className="text-[12.5px] font-semibold text-[var(--sp-text)] tabular-nums whitespace-nowrap truncate">
                     {kpis.loss}
                   </span>
                 </div>
