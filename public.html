@@ -430,7 +430,6 @@ function drawSmokeChart(canvas) {
   const { rangeKey, rangeData } = st;
   const buckets = rangeData?.buckets || [];
   const isZoomed = (st.viewEnd - st.viewStart) < (st.fullEnd - st.fullStart) - 2;
-  if (st.resetBtn) st.resetBtn.style.display = isZoomed ? "inline-block" : "none";
 
   const dpr = window.devicePixelRatio || 1;
   const parent = canvas.parentElement;
@@ -442,7 +441,7 @@ function drawSmokeChart(canvas) {
   if (st.cardEl) st.cardEl.classList.toggle("chart-active", !!st.active);
   if (st.hintEl) {
     st.hintEl.textContent = st.active
-      ? "已激活 · 滚轮缩放 · 拖动平移 · 点空白/Esc 退出"
+      ? "已激活 · 滚轮缩放 · 拖动平移 · 双击重置 · Esc退出"
       : "点击图表启用缩放/拖动";
   }
   canvas.width = Math.round(W * dpr);
@@ -629,10 +628,7 @@ function renderSeriesCharts(resp) {
       <div class="card">
         <div class="card-head">
           <h2>${r.title}</h2>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <button type="button" class="btn" id="reset_${r.key}" style="display:none;padding:3px 8px;font-size:11px;">重置缩放</button>
-            <span>${r.desc} · 样本 ${lg.valid_points || 0}/${lg.points || 0}</span>
-          </div>
+          <span>${r.desc} · 样本 ${lg.valid_points || 0}/${lg.points || 0}</span>
         </div>
         <canvas id="cv_${r.key}"></canvas>
         <div class="legend">
@@ -667,7 +663,6 @@ function renderSeriesCharts(resp) {
       dragging: false,
       cardEl,
       hintEl: cardEl ? cardEl.querySelector(".hint-txt") : null,
-      resetBtn: document.getElementById("reset_" + r.key),
     };
     drawSmokeChart(cv);
     bindCanvasHover(cv);
@@ -700,16 +695,6 @@ function bindCanvasHover(canvas) {
     });
     document.addEventListener("keydown", (ev) => {
       if (ev.key === "Escape") deactivatePublicCharts(null);
-    });
-  }
-
-  if (st.resetBtn) {
-    st.resetBtn.addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      st.viewStart = st.fullStart;
-      st.viewEnd = st.fullEnd;
-      st.hoverBest = null;
-      drawSmokeChart(canvas);
     });
   }
 

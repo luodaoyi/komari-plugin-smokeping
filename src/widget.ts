@@ -841,7 +841,6 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
           '<div class="sp-card-top">' +
             '<div class="sp-card-title" title="' + esc(fullTitle) + '">' + esc(fullTitle) + '</div>' +
             '<div class="sp-card-actions">' +
-              '<button type="button" class="sp-icon-btn" id="spReset_' + idx + '" style="display:none;height:22px;padding:0 7px;font-size:11px;">重置</button>' +
               '<div class="sp-card-meta">' + esc(p.target.probe_type.toUpperCase()) + ' · ' + p.target.step_sec + 's · ' + modeTxt + '</div>' +
             '</div>' +
           '</div>' +
@@ -884,7 +883,6 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
               dragging: false,
               cardEl: cardEl,
               hintEl: cardEl ? cardEl.querySelector(".sp-hint-txt") : null,
-              resetBtn: document.getElementById("spReset_" + idx),
             };
             renderWidgetChart(cv);
             bindChartInteract(cv);
@@ -906,7 +904,6 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
     if (!st) return;
     var buckets = st.buckets, rd = st.rd;
     var isZoomed = (st.viewEnd - st.viewStart) < (st.fullEnd - st.fullStart) - 2;
-    if (st.resetBtn) st.resetBtn.style.display = isZoomed ? "inline-flex" : "none";
 
     var wrap = cv.parentElement;
     var availW = wrap ? (wrap.clientWidth - 28) : 560;
@@ -919,7 +916,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
     if (st.cardEl) st.cardEl.classList.toggle("sp-active", !!st.active);
     if (st.hintEl) {
       st.hintEl.textContent = st.active
-        ? "已激活 · 滚轮缩放 · 拖动平移 · 点空白/Esc 退出"
+        ? "已激活 · 滚轮缩放 · 拖动平移 · 双击重置 · Esc退出"
         : "点击图表启用缩放/拖动";
     }
     cv.width = Math.round(W * dpr);
@@ -1114,16 +1111,6 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       document.addEventListener("keydown", function (ev) {
         if (ev.key === "Escape") deactivateWidgetCharts(null);
       });
-    }
-
-    if (st.resetBtn) {
-      st.resetBtn.onclick = function (ev) {
-        if (ev && ev.stopPropagation) ev.stopPropagation();
-        st.viewStart = st.fullStart;
-        st.viewEnd = st.fullEnd;
-        st.hoverBest = null;
-        renderWidgetChart(cv);
-      };
     }
 
     var updateHover = function (ev) {
