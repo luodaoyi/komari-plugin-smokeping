@@ -36,6 +36,24 @@ const DRAWER_RANGES: Array<{ value: RangeKey; label: string }> = [
   { value: "30d", label: "30d" },
 ];
 
+function ChevronIcon({ dir }: { dir: "left" | "right" }) {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {dir === "left" ? <polyline points="15 18 9 12 15 6" /> : <polyline points="9 18 15 12 9 6" />}
+    </svg>
+  );
+}
+
 interface PairItem {
   target: SmokeTargetPublic;
   node: SmokeNodeSummary;
@@ -163,22 +181,20 @@ export function FloatingDrawer({
   }, [isOpen, loadCharts]);
 
   const panelWidth = useMemo(
-    () => (isWide ? "min(1060px, calc(100vw - 36px))" : "min(472px, calc(100vw - 36px))"),
+    () => (isWide ? "min(1060px, calc(100vw - 88px))" : "min(472px, calc(100vw - 88px))"),
     [isWide]
   );
 
   const isGlass = uiStyle === "liquid-glass";
 
   return (
-    <>
+    <div className="fixed inset-y-0 right-0 z-[99990] flex items-center justify-end pointer-events-none">
       {isOpen && (
         <div
-          className="sp-interactive fixed z-[99990] flex flex-col"
+          className="sp-interactive pointer-events-auto relative flex flex-col mr-[44px]"
           style={{
-            right: 18,
-            bottom: 58,
             width: panelWidth,
-            maxHeight: "calc(100vh - 76px)",
+            maxHeight: "calc(100vh - 44px)",
           }}
         >
           {isGlass ? (
@@ -188,18 +204,18 @@ export function FloatingDrawer({
               pull={false}
               onClick={() => setIsWide((v) => !v)}
               title={isWide ? "收窄侧栏" : "向左展开宽屏模式"}
-              className="sp-interactive !absolute -left-[26px] top-1/2 -translate-y-1/2 !w-[24px] !h-[56px] !px-0 !rounded-l-xl !rounded-r-none text-sm font-bold z-10 shadow-md"
+              className="sp-interactive !absolute -left-[25px] top-1/2 -translate-y-1/2 !w-[24px] !h-[64px] !px-0 !rounded-l-xl !rounded-r-none z-10 shadow-md"
             >
-              {isWide ? "›" : "‹"}
+              <ChevronIcon dir={isWide ? "right" : "left"} />
             </GlassButton>
           ) : (
             <button
               type="button"
               onClick={() => setIsWide((v) => !v)}
               title={isWide ? "收窄侧栏" : "向左展开宽屏模式"}
-              className="sp-interactive absolute -left-[22px] top-1/2 -translate-y-1/2 w-[22px] h-[56px] rounded-l-md border border-r-0 border-[var(--sp-border)] bg-[var(--sp-bg)] text-[var(--sp-muted)] hover:text-[var(--sp-text)] flex items-center justify-center text-sm font-bold cursor-pointer shadow-[-4px_0_12px_rgba(0,0,0,0.18)] z-10"
+              className="sp-interactive absolute -left-[24px] top-1/2 -translate-y-1/2 w-[24px] h-[64px] rounded-l-md border border-r-0 border-[var(--sp-border)] bg-[var(--sp-bg)] text-[var(--sp-muted)] hover:text-[var(--sp-text)] flex items-center justify-center cursor-pointer shadow-[-4px_0_12px_rgba(0,0,0,0.18)] z-10"
             >
-              {isWide ? "›" : "‹"}
+              <ChevronIcon dir={isWide ? "right" : "left"} />
             </button>
           )}
 
@@ -207,7 +223,7 @@ export function FloatingDrawer({
             uiStyle={uiStyle}
             isLight={isLight}
             live={false}
-            className="flex flex-col w-full max-h-[calc(100vh-76px)]"
+            className="flex flex-col w-full max-h-[calc(100vh-44px)]"
           >
             {/* 第一行：标题 + 核心操作（永远单行不折行；窄屏自动将样式/主题折叠进 ··· 菜单） */}
             <div
@@ -417,20 +433,38 @@ export function FloatingDrawer({
         </div>
       )}
 
-      {/* 常驻右下角悬浮入口按钮：展开后不消失，点击即切换显隐 */}
-      <div className="sp-interactive fixed z-[99991]" style={{ right: 18, bottom: 16 }}>
-        <FloatingGlassPill
-          uiStyle={uiStyle}
-          isLight={isLight}
-          onClick={() => setIsOpen((v) => !v)}
-          title="点击打开 / 隐藏 SmokePing 烟雾监控"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />
-            <span>{isOpen ? "隐藏" : "SmokePing"}</span>
-          </span>
-        </FloatingGlassPill>
-      </div>
-    </>
+      {/* 右侧垂直居中悬浮展开/折叠耳把：与左侧宽屏耳把镜像对称 */}
+      {isOpen ? (
+        <div className="sp-interactive pointer-events-auto fixed right-[19px] top-1/2 -translate-y-1/2 z-[99991]">
+          <FloatingGlassPill
+            uiStyle={uiStyle}
+            isLight={isLight}
+            onClick={() => setIsOpen(false)}
+            title="收起 SmokePing 面板"
+            className="!w-[24px] !h-[64px] !px-0 !rounded-r-xl !rounded-l-none border-l-0"
+          >
+            <ChevronIcon dir="right" />
+          </FloatingGlassPill>
+        </div>
+      ) : (
+        <div className="sp-interactive pointer-events-auto fixed right-0 top-1/2 -translate-y-1/2 z-[99991]">
+          <FloatingGlassPill
+            uiStyle={uiStyle}
+            isLight={isLight}
+            onClick={() => setIsOpen(true)}
+            title="展开 SmokePing 烟雾监控"
+            className="!w-[34px] !h-auto !py-3.5 !px-0 !rounded-l-2xl !rounded-r-none border-r-0"
+          >
+            <span className="flex flex-col items-center gap-2 leading-none">
+              <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />
+              <span className="text-[11px] font-semibold tracking-wide [writing-mode:vertical-rl]">
+                SmokePing
+              </span>
+              <ChevronIcon dir="left" />
+            </span>
+          </FloatingGlassPill>
+        </div>
+      )}
+    </div>
   );
 }

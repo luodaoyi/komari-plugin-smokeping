@@ -270,12 +270,14 @@ export function FloatingGlassPill({
   isLight,
   onClick,
   title,
+  className = "",
   children,
 }: {
   uiStyle: UiStyle;
   isLight: boolean;
   onClick: () => void;
   title?: string;
+  className?: string;
   children: React.ReactNode;
 }) {
   if (uiStyle === "liquid-glass") {
@@ -286,7 +288,7 @@ export function FloatingGlassPill({
         pull={false}
         onClick={onClick}
         title={title}
-        className="h-8 px-3.5 text-xs font-semibold shadow-lg"
+        className={`font-semibold shadow-lg ${className}`}
       >
         {children}
       </GlassButton>
@@ -297,11 +299,11 @@ export function FloatingGlassPill({
       type="button"
       onClick={onClick}
       title={title}
-      className={`h-8 px-3 rounded-md border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shadow-[0_2px_10px_rgba(0,0,0,0.22)] ${
+      className={`border text-xs font-medium inline-flex items-center justify-center cursor-pointer shadow-[0_2px_10px_rgba(0,0,0,0.22)] ${
         isLight
           ? "border-[#d4d4d8] bg-white text-zinc-900 hover:bg-zinc-100"
           : "border-[#2c313d] bg-[#111318] text-zinc-100 hover:bg-[#181b22]"
-      }`}
+      } ${className}`}
     >
       {children}
     </button>
