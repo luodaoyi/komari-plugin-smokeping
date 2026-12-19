@@ -74,7 +74,7 @@ const TINT = 0.6
  * 11% of the sharp page through and is a little heavier at the rim, what shows through 1.5 times
  * as vivid, and a bend that stays close to the edge.
  */
-const CARD = { tint: 0.6, darkTint: 0.6, dark: [0, 0, 0] as Rgb, blur: 10.25, frostMix: 0.89, frostEdge: 1.15, saturation: 1.5, bendCurve: 12, bendDepth: 0.7 }
+const CARD = { tint: 0.18, darkTint: 0.32, dark: [0, 0, 0] as Rgb, blur: 7, frostMix: 0.89, frostEdge: 1.15, saturation: 1.7, bendCurve: 12, bendDepth: 0.8 }
 /** Under a control painted in its own colour, the surface's tint covers this much. */
 const FILLED = 0.92
 /** The surface has no light of its own: this 0.3 px line draws its edge (black at 8% on light glass, white at 79% on dark), a soft CSS shadow lifts it. */

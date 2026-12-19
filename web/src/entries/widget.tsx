@@ -15,8 +15,18 @@ import {
 import type { ThemeMode, UiStyle, UiStylePref } from "../shared/types";
 import "../styles/widget.css";
 
-function checkIsAdminPath(): boolean {
-  return location.pathname.includes("/admin") || location.hash.includes("/admin");
+type PageKind = "plugin_page" | "admin" | "public_host";
+
+function checkPageKind(): PageKind {
+  const path = location.pathname;
+  const hash = location.hash;
+  if (path.includes("/api/plugin/smokeping") || path.includes("/api/admin/plugin/smokeping")) {
+    return "plugin_page";
+  }
+  if (path.includes("/admin") || hash.includes("/admin")) {
+    return "admin";
+  }
+  return "public_host";
 }
 
 function SmokePingWidgetApp() {
@@ -24,7 +34,7 @@ function SmokePingWidgetApp() {
   const [stylePref, setStylePref] = useState<UiStylePref>(() => getStoredStylePref());
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => getStoredThemeMode());
   const [isLight, setIsLight] = useState<boolean>(() => resolveIsLight(getStoredThemeMode()));
-  const [isAdminPage, setIsAdminPage] = useState<boolean>(() => checkIsAdminPath());
+  const [pageKind, setPageKind] = useState<PageKind>(() => checkPageKind());
 
   useEffect(() => {
     fetchUiConfig()
@@ -37,7 +47,7 @@ function SmokePingWidgetApp() {
   }, []);
 
   useEffect(() => {
-    const syncRoute = () => setIsAdminPage(checkIsAdminPath());
+    const syncRoute = () => setPageKind(checkPageKind());
     window.addEventListener("popstate", syncRoute);
     window.addEventListener("hashchange", syncRoute);
     const origPush = history.pushState;
@@ -89,29 +99,33 @@ function SmokePingWidgetApp() {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
+  if (pageKind === "plugin_page") {
+    return null;
+  }
+
   const uiStyle = resolveEffectiveStyle(stylePref, serverDefaultStyle);
 
   return (
     <>
       <GlassEngineRoot uiStyle={uiStyle} />
-      {!isAdminPage && (
+      {pageKind === "public_host" && (
         <FloatingDrawer
           uiStyle={uiStyle}
           stylePref={stylePref}
           serverDefaultStyle={serverDefaultStyle}
           themeMode={themeMode}
           isLight={isLight}
-          onCycleStyle={(next) => {
+          onChangeStyle={(next) => {
             setStoredStylePref(next);
             setStylePref(next);
           }}
-          onCycleTheme={(next) => {
+          onChangeTheme={(next) => {
             setStoredThemeMode(next);
             setThemeMode(next);
           }}
         />
       )}
-      {isAdminPage && (
+      {pageKind === "admin" && (
         <AdminDialogHelper
           uiStyle={uiStyle}
           isLight={isLight}

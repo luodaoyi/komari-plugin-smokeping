@@ -1,6 +1,15 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ControlButton, ControlLink, GlassEngineRoot, RangeSelector, SurfaceShell } from "../components/GlassShell";
+import {
+  AdaptiveCheckbox,
+  AdaptiveSelect,
+  AdaptiveSwitch,
+  ControlButton,
+  ControlLink,
+  GlassEngineRoot,
+  RangeSelector,
+  SurfaceShell,
+} from "../components/GlassShell";
 import {
   deleteTarget,
   fetchAdminState,
@@ -9,9 +18,7 @@ import {
   simulateTargetData,
 } from "../shared/api";
 import {
-  formatThemeLabel,
   getStoredThemeMode,
-  nextThemeMode,
   resolveIsLight,
   setStoredThemeMode,
 } from "../shared/theme";
@@ -29,6 +36,12 @@ import "../styles/page.css";
 const STYLE_OPTIONS: Array<{ value: UiStyle; label: string }> = [
   { value: "liquid-glass", label: "液态玻璃（Liquid Glass · 默认）" },
   { value: "classic", label: "经典实色（Classic）" },
+];
+
+const THEME_OPTIONS: Array<{ value: ThemeMode; label: string }> = [
+  { value: "auto", label: "自动" },
+  { value: "light", label: "亮色" },
+  { value: "dark", label: "暗色" },
 ];
 
 function AdminSmokePingPage() {
@@ -144,10 +157,10 @@ function AdminSmokePingPage() {
 
   const isGlass = defaultStyle === "liquid-glass";
   const fieldCls = isGlass
-    ? `w-full px-2.5 py-1.5 rounded-xl border text-xs outline-none backdrop-blur-sm ${
+    ? `w-full h-8 px-3 rounded-full border text-xs outline-none backdrop-blur-sm ${
         isLight
-          ? "bg-white/75 border-black/10 text-neutral-900"
-          : "bg-white/[0.08] border-white/14 text-zinc-100"
+          ? "bg-white/40 border-white/75 text-neutral-900"
+          : "bg-white/[0.08] border-white/15 text-zinc-100"
       }`
     : "w-full px-2.5 py-1.5 rounded border border-[var(--sp-border)] bg-[var(--sp-bg)] text-[var(--sp-text)] text-xs outline-none";
 
@@ -161,23 +174,22 @@ function AdminSmokePingPage() {
 
       <div className="max-w-[1140px] mx-auto px-5 py-5 space-y-4">
         <SurfaceShell uiStyle={defaultStyle} isLight={isLight} clearBackdrop={false} className="px-4 py-3">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <h1 className="m-0 text-base font-semibold flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-green-500 inline-block" />
+          <div className="flex items-center justify-between gap-3 flex-nowrap">
+            <h1 className="m-0 text-base font-semibold flex items-center gap-2 truncate">
+              <span className="w-2 h-2 rounded-full bg-green-500 inline-block shrink-0" />
               SmokePing 靶点与全局样式管理
             </h1>
-            <div className="flex items-center gap-2">
-              <ControlButton
+            <div className="flex items-center gap-2 flex-nowrap shrink-0">
+              <RangeSelector
                 uiStyle={defaultStyle}
-                isLight={isLight}
-                onClick={() => {
-                  const next = nextThemeMode(themeMode);
+                value={themeMode}
+                onChange={(next) => {
                   setStoredThemeMode(next);
                   setThemeMode(next);
                 }}
-              >
-                {formatThemeLabel(themeMode, isLight)}
-              </ControlButton>
+                options={THEME_OPTIONS}
+                ariaLabel="选择管理页主题"
+              />
               <ControlLink
                 uiStyle={defaultStyle}
                 isLight={isLight}
@@ -191,22 +203,31 @@ function AdminSmokePingPage() {
           </div>
         </SurfaceShell>
 
-        {/* 全局默认界面样式配置卡 */}
+        {/* 全局默认界面样式配置卡（含 Liquid Glass Switch + Tabs） */}
         <SurfaceShell uiStyle={defaultStyle} isLight={isLight} clearBackdrop={false} className="p-4">
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div>
               <div className="text-sm font-semibold">前端弹窗与展示页默认样式</div>
               <div className="text-xs text-[var(--sp-muted)] mt-0.5">
-                所有访客未手动覆盖时均采用此默认样式；访客也可在界面顶栏实时自行切换。
+                所有访客未手动覆盖时均采用此默认样式；访客也可在页面随时选择覆盖。
               </div>
             </div>
-            <RangeSelector
-              uiStyle={defaultStyle}
-              value={defaultStyle}
-              onChange={handleSaveUiStyle}
-              options={STYLE_OPTIONS}
-              ariaLabel="前端默认样式"
-            />
+            <div className="flex items-center gap-4 flex-wrap">
+              <AdaptiveSwitch
+                uiStyle={defaultStyle}
+                isLight={isLight}
+                checked={defaultStyle === "liquid-glass"}
+                label="启用 Liquid Glass 液态玻璃"
+                onChange={(on) => handleSaveUiStyle(on ? "liquid-glass" : "classic")}
+              />
+              <RangeSelector
+                uiStyle={defaultStyle}
+                value={defaultStyle}
+                onChange={handleSaveUiStyle}
+                options={STYLE_OPTIONS}
+                ariaLabel="前端默认样式"
+              />
+            </div>
           </div>
           {status && <div className="text-xs text-blue-400 mt-2">{status}</div>}
         </SurfaceShell>
@@ -215,14 +236,18 @@ function AdminSmokePingPage() {
         <SurfaceShell uiStyle={defaultStyle} isLight={isLight} clearBackdrop={false} className="p-4">
           <h2 className="text-sm font-semibold m-0 mb-3">{editId ? "编辑探测靶点" : "新增探测靶点"}</h2>
           <form onSubmit={handleSaveTarget} className="space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-              <div>
-                <label className="block text-[var(--sp-muted)] mb-1">目标类型</label>
-                <select value={targetMode} onChange={(e) => setTargetMode(e.target.value as TargetMode)} className={fieldCls}>
-                  <option value="manual">手动地址（IP / 域名）</option>
-                  <option value="node">选择节点（节点互测）</option>
-                </select>
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs items-end">
+              <AdaptiveSelect
+                uiStyle={defaultStyle}
+                isLight={isLight}
+                label="目标类型"
+                value={targetMode}
+                options={[
+                  { value: "manual", label: "手动地址（IP / 域名）" },
+                  { value: "node", label: "选择节点（节点互测）" },
+                ]}
+                onChange={(v) => setTargetMode(v as TargetMode)}
+              />
               <div>
                 <label className="block text-[var(--sp-muted)] mb-1">展示别名（对外不显示 IP）</label>
                 <input
@@ -244,34 +269,40 @@ function AdminSmokePingPage() {
                 </div>
               ) : (
                 <>
-                  <div>
-                    <label className="block text-[var(--sp-muted)] mb-1">被探测节点</label>
-                    <select value={targetNodeUuid} onChange={(e) => setTargetNodeUuid(e.target.value)} className={fieldCls}>
-                      {nodes.map((n) => (
-                        <option key={n.uuid} value={n.uuid}>
-                          {n.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[var(--sp-muted)] mb-1">节点地址协议</label>
-                    <select value={targetIpVer} onChange={(e) => setTargetIpVer(e.target.value as IpVersion)} className={fieldCls}>
-                      <option value="ipv4">IPv4</option>
-                      <option value="ipv6">IPv6</option>
-                    </select>
-                  </div>
+                  <AdaptiveSelect
+                    uiStyle={defaultStyle}
+                    isLight={isLight}
+                    label="被探测节点"
+                    value={targetNodeUuid}
+                    options={nodes.map((n) => ({ value: n.uuid, label: n.name }))}
+                    onChange={setTargetNodeUuid}
+                  />
+                  <AdaptiveSelect
+                    uiStyle={defaultStyle}
+                    isLight={isLight}
+                    label="节点地址协议"
+                    value={targetIpVer}
+                    options={[
+                      { value: "ipv4", label: "IPv4" },
+                      { value: "ipv6", label: "IPv6" },
+                    ]}
+                    onChange={(v) => setTargetIpVer(v as IpVersion)}
+                  />
                 </>
               )}
-              <div>
-                <label className="block text-[var(--sp-muted)] mb-1">探测协议</label>
-                <select value={probeType} onChange={(e) => setProbeType(e.target.value as ProbeType)} className={fieldCls}>
-                  <option value="icmp6">ICMPv6</option>
-                  <option value="icmp">ICMPv4</option>
-                  <option value="tcp">TCP</option>
-                  <option value="http">HTTP</option>
-                </select>
-              </div>
+              <AdaptiveSelect
+                uiStyle={defaultStyle}
+                isLight={isLight}
+                label="探测协议"
+                value={probeType}
+                options={[
+                  { value: "icmp6", label: "ICMPv6" },
+                  { value: "icmp", label: "ICMPv4" },
+                  { value: "tcp", label: "TCP" },
+                  { value: "http", label: "HTTP" },
+                ]}
+                onChange={(v) => setProbeType(v as ProbeType)}
+              />
               <div>
                 <label className="block text-[var(--sp-muted)] mb-1">分组</label>
                 <input value={group} onChange={(e) => setGroup(e.target.value)} className={fieldCls} />
@@ -298,35 +329,21 @@ function AdminSmokePingPage() {
 
             <div>
               <div className="text-xs text-[var(--sp-muted)] mb-1.5">执行探测的监控源节点：</div>
-              <div className="flex flex-wrap gap-1.5">
-                {nodes.map((n) => {
-                  const checked = selectedNodes.includes(n.uuid);
-                  return (
-                    <label
-                      key={n.uuid}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs cursor-pointer ${
-                        isGlass
-                          ? isLight
-                            ? "border-black/10 bg-white/60"
-                            : "border-white/14 bg-white/[0.06]"
-                          : "border-[var(--sp-border)] bg-[var(--sp-panel2)]"
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={(e) =>
-                          setSelectedNodes((prev) =>
-                            e.target.checked ? [...prev, n.uuid] : prev.filter((x) => x !== n.uuid)
-                          )
-                        }
-                      />
-                      <span>
-                        {n.region} {n.name}
-                      </span>
-                    </label>
-                  );
-                })}
+              <div className="flex flex-wrap gap-2">
+                {nodes.map((n) => (
+                  <AdaptiveCheckbox
+                    key={n.uuid}
+                    uiStyle={defaultStyle}
+                    isLight={isLight}
+                    checked={selectedNodes.includes(n.uuid)}
+                    label={`${n.region} ${n.name}`.trim()}
+                    onChange={(checked) =>
+                      setSelectedNodes((prev) =>
+                        checked ? [...prev, n.uuid] : prev.filter((x) => x !== n.uuid)
+                      )
+                    }
+                  />
+                ))}
               </div>
             </div>
 
@@ -349,7 +366,7 @@ function AdminSmokePingPage() {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-xs">
               <thead>
-                <tr className="border-b border-[var(--sp-border)] text-left text-[var(--sp-muted)]">
+                <tr className="border-b border-white/40 dark:border-white/[0.12] text-left text-[var(--sp-muted)]">
                   <th className="py-2 pr-3">别名</th>
                   <th className="py-2 pr-3">目标（仅后台）</th>
                   <th className="py-2 pr-3">协议/频率</th>
@@ -359,7 +376,7 @@ function AdminSmokePingPage() {
               </thead>
               <tbody>
                 {targets.map((t) => (
-                  <tr key={t.id} className="border-b border-[var(--sp-border-soft)]">
+                  <tr key={t.id} className="border-b border-white/25 dark:border-white/[0.08]">
                     <td className="py-2.5 pr-3 font-medium">{t.name}</td>
                     <td className="py-2.5 pr-3 font-mono text-[11px] text-[var(--sp-muted)]">
                       {t.resolved_host || t.host || "-"}
@@ -393,7 +410,7 @@ function AdminSmokePingPage() {
                             await deleteTarget(t.id);
                             await loadAll();
                           }}
-                          className="!bg-red-600/85 !text-white !border-red-500/40"
+                          className="!bg-red-600/85 !text-white"
                         >
                           删除
                         </ControlButton>

@@ -55,8 +55,8 @@ export function SmokeChartCard({
       return {
         chartBg: isGlass ? "transparent" : "#ffffff",
         dotBorder: "#ffffff",
-        gridColor: isGlass ? "rgba(15, 23, 42, 0.08)" : "rgba(113, 113, 122, 0.24)",
-        textColor: isGlass ? "#475569" : "#52525b",
+        gridColor: isGlass ? "rgba(15, 23, 42, 0.06)" : "rgba(113, 113, 122, 0.24)",
+        textColor: isGlass ? "#334155" : "#52525b",
         smokeRgb: "15, 23, 42",
         subtleGrid: isGlass,
       };
@@ -64,8 +64,8 @@ export function SmokeChartCard({
     return {
       chartBg: isGlass ? "transparent" : "#080a0e",
       dotBorder: "#12161f",
-      gridColor: isGlass ? "rgba(255, 255, 255, 0.1)" : "rgba(148, 163, 184, 0.22)",
-      textColor: isGlass ? "#94a3b8" : "#8b8b95",
+      gridColor: isGlass ? "rgba(255, 255, 255, 0.08)" : "rgba(148, 163, 184, 0.22)",
+      textColor: isGlass ? "#cbd5e1" : "#8b8b95",
       smokeRgb: "226, 232, 240",
       subtleGrid: isGlass,
     };
@@ -191,7 +191,7 @@ export function SmokeChartCard({
     <CardShell uiStyle={uiStyle} isLight={isLight} active={isActive} className="sp-chart-card-item">
       <div
         className={`h-10 px-3 border-b flex items-center justify-between gap-2 shrink-0 flex-nowrap ${
-          isGlass ? "border-black/[0.06] dark:border-white/[0.09]" : "border-[var(--sp-border-soft)]"
+          isGlass ? "border-white/45 dark:border-white/[0.10]" : "border-[var(--sp-border-soft)]"
         }`}
       >
         <div
@@ -203,7 +203,7 @@ export function SmokeChartCard({
         <div
           className={`font-mono text-[10.5px] font-medium whitespace-nowrap shrink-0 ${
             isGlass
-              ? "px-2 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] text-[var(--sp-muted)] border border-black/[0.05] dark:border-white/[0.08]"
+              ? "px-2 py-0.5 rounded-full bg-white/30 dark:bg-white/[0.09] text-[var(--sp-muted)] border border-white/65 dark:border-white/[0.16] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]"
               : "text-[var(--sp-subtle)]"
           }`}
         >
@@ -318,7 +318,7 @@ export function SmokeChartCard({
       <div
         className={`mt-auto min-h-[46px] px-3 py-2 border-t flex flex-wrap content-start gap-x-3 gap-y-1.5 text-[11px] font-mono text-[var(--sp-muted)] ${
           isGlass
-            ? "border-black/[0.06] dark:border-white/[0.09] bg-white/25 dark:bg-black/20"
+            ? "border-white/45 dark:border-white/[0.10] bg-white/[0.14] dark:bg-black/15"
             : "border-[var(--sp-border-soft)] bg-[var(--sp-surface)]/80"
         }`}
       >

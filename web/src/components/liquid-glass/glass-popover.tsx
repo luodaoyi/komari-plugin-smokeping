@@ -105,13 +105,13 @@ export function GlassPopoverContent({ children, className = '', over = 'center',
       side={over === 'center' ? 'bottom' : side}
       align={align}
       sideOffset={sideOffset ?? 0}
-      className={`group/glass w-72 max-w-[calc(100vw-1rem)] rounded-[26px] p-4 text-[15px] text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900 ${sideOffset === undefined ? OVER[over] : ''} ${className}`}
+      className={`group/glass z-[99999] w-72 max-w-[calc(100vw-1rem)] rounded-[26px] p-4 text-[15px] text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900 ${sideOffset === undefined ? OVER[over] : ''} ${className}`}
       {...rest}
     >
       {popup && <GlassPopupSurface popup={popup} />}
       {/* A group or a menu of your own inside the popover is not this popover's anchor. */}
       <GlassPopupContext.Provider value={null}>
-        <div data-glass-list="" className="flex flex-col gap-3">
+        <div data-glass-list="" className="relative z-10 flex flex-col gap-3">
           {children}
         </div>
       </GlassPopupContext.Provider>

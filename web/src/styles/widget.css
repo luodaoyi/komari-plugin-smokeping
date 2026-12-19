@@ -2,7 +2,7 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
-@custom-variant dark (&:where(#sp-widget-root.sp-dark, #sp-widget-root.sp-dark *));
+@custom-variant dark (&:where(#sp-widget-root.sp-dark, #sp-widget-root.sp-dark *, .sp-dark, .sp-dark *, [data-theme="dark"], [data-theme="dark"] *));
 
 #sp-widget-root,
 #sp-widget-root *,
@@ -53,11 +53,14 @@
 }
 
 #sp-widget-root .sp-scroll::-webkit-scrollbar {
-  width: 6px;
+  width: 5px;
 }
 #sp-widget-root .sp-scroll::-webkit-scrollbar-thumb {
-  background: var(--sp-border);
-  border-radius: 3px;
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 999px;
+}
+#sp-widget-root.sp-light .sp-scroll::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.16);
 }
 
 .sp-admin-inline-wrap {

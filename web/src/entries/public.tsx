@@ -1,15 +1,21 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ControlButton, ControlLink, GlassEngineRoot, RangeSelector, SurfaceShell } from "../components/GlassShell";
+import {
+  ControlButton,
+  ControlLink,
+  GlassEngineRoot,
+  GlassPopover,
+  GlassPopoverContent,
+  GlassPopoverTitle,
+  GlassPopoverTrigger,
+  RangeSelector,
+  SurfaceShell,
+} from "../components/GlassShell";
 import { SmokeChartCard } from "../components/SmokeChartCard";
 import { fetchSeries, fetchSummary, fetchUiConfig } from "../shared/api";
 import {
-  formatStyleLabel,
-  formatThemeLabel,
   getStoredStylePref,
   getStoredThemeMode,
-  nextStylePref,
-  nextThemeMode,
   resolveEffectiveStyle,
   resolveIsLight,
   setStoredStylePref,
@@ -27,11 +33,24 @@ const RANGES: Array<{ key: RangeKey; title: string; desc: string }> = [
   { key: "400d", title: "最近 400 天（400 天归档）", desc: "2 小时粒度" },
 ];
 
+const STYLE_CHOICES: Array<{ value: UiStylePref; label: string }> = [
+  { value: "follow", label: "跟随默认" },
+  { value: "liquid-glass", label: "液态玻璃" },
+  { value: "classic", label: "经典实色" },
+];
+
+const THEME_CHOICES: Array<{ value: ThemeMode; label: string }> = [
+  { value: "auto", label: "自动" },
+  { value: "light", label: "亮色" },
+  { value: "dark", label: "暗色" },
+];
+
 function PublicSmokePingPage() {
   const [serverDefaultStyle, setServerDefaultStyle] = useState<UiStyle>("liquid-glass");
   const [stylePref, setStylePref] = useState<UiStylePref>(() => getStoredStylePref());
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => getStoredThemeMode());
   const [isLight, setIsLight] = useState<boolean>(() => resolveIsLight(getStoredThemeMode()));
+  const [classicOpen, setClassicOpen] = useState(false);
   const [targets, setTargets] = useState<SmokeTargetPublic[]>([]);
   const [selectedTargetId, setSelectedTargetId] = useState<string>("");
   const [selectedNodeUuid, setSelectedNodeUuid] = useState<string>("");
@@ -40,6 +59,7 @@ function PublicSmokePingPage() {
   const [error, setError] = useState<string | null>(null);
 
   const uiStyle = resolveEffectiveStyle(stylePref, serverDefaultStyle);
+  const isGlass = uiStyle === "liquid-glass";
 
   useEffect(() => {
     fetchUiConfig()
@@ -66,7 +86,10 @@ function PublicSmokePingPage() {
       setActiveCardId(null);
     };
     const onKeyDown = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") setActiveCardId(null);
+      if (ev.key === "Escape") {
+        setActiveCardId(null);
+        setClassicOpen(false);
+      }
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -126,53 +149,92 @@ function PublicSmokePingPage() {
     };
   });
 
+  const renderAppearanceControls = () => (
+    <div className="space-y-3 text-xs">
+      <div className="space-y-1.5">
+        <div className="text-[11px] font-medium opacity-75">界面样式</div>
+        <RangeSelector
+          uiStyle={uiStyle}
+          value={stylePref}
+          onChange={(next) => {
+            setStoredStylePref(next);
+            setStylePref(next);
+          }}
+          options={STYLE_CHOICES}
+          ariaLabel="选择界面样式"
+        />
+      </div>
+      <div className="space-y-1.5">
+        <div className="text-[11px] font-medium opacity-75">颜色主题</div>
+        <RangeSelector
+          uiStyle={uiStyle}
+          value={themeMode}
+          onChange={(next) => {
+            setStoredThemeMode(next);
+            setThemeMode(next);
+          }}
+          options={THEME_CHOICES}
+          ariaLabel="选择颜色主题"
+        />
+      </div>
+    </div>
+  );
+
   return (
     <div
       data-theme={isLight ? "light" : "dark"}
       style={{ colorScheme: isLight ? "light" : "dark" }}
-      className={`sp-page-root ${isLight ? "sp-light" : "sp-dark"} ${
-        uiStyle === "liquid-glass" ? "sp-glass-bg" : ""
-      }`}
+      className={`sp-page-root ${isLight ? "sp-light" : "sp-dark"} ${isGlass ? "sp-glass-bg" : ""}`}
     >
       <GlassEngineRoot uiStyle={uiStyle} />
 
       <div className="max-w-[1440px] mx-auto px-5 py-4">
         <SurfaceShell uiStyle={uiStyle} isLight={isLight} clearBackdrop={false} className="mb-3 px-4 py-3">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div>
-              <h1 className="m-0 text-base font-semibold tracking-tight flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-green-500 inline-block" />
+          <div className="flex items-center justify-between gap-3 flex-nowrap">
+            <div className="min-w-0">
+              <h1 className="m-0 text-base font-semibold tracking-tight flex items-center gap-2 truncate">
+                <span className="w-2 h-2 rounded-full bg-green-500 inline-block shrink-0" />
                 SmokePing 烟雾监控
               </h1>
-              <div className="text-xs text-[var(--sp-muted)] mt-0.5">
+              <div className="text-xs text-[var(--sp-muted)] mt-0.5 truncate">
                 {currentTarget
                   ? `${currentTarget.name} · ${currentTarget.probe_type.toUpperCase()} · 步长 ${currentTarget.step_sec}s · 每轮 ${currentTarget.pings} 包`
                   : "选择左侧探测靶点查看全周期烟雾延迟分布"}
               </div>
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <ControlButton
-                uiStyle={uiStyle}
-                isLight={isLight}
-                onClick={() => {
-                  const next = nextStylePref(stylePref);
-                  setStoredStylePref(next);
-                  setStylePref(next);
-                }}
-              >
-                {formatStyleLabel(stylePref, serverDefaultStyle)}
-              </ControlButton>
-              <ControlButton
-                uiStyle={uiStyle}
-                isLight={isLight}
-                onClick={() => {
-                  const next = nextThemeMode(themeMode);
-                  setStoredThemeMode(next);
-                  setThemeMode(next);
-                }}
-              >
-                {formatThemeLabel(themeMode, isLight)}
-              </ControlButton>
+            <div className="flex items-center gap-2 flex-nowrap shrink-0">
+              {isGlass ? (
+                <GlassPopover from="top" tempo="quick">
+                  <GlassPopoverTrigger
+                    className="!h-7 !px-3 !text-xs !font-medium !bg-white/38 dark:!bg-white/[0.12] !border-white/75 dark:!border-white/20 [&>span]:!opacity-100"
+                    title="选择界面样式与主题"
+                  >
+                    <span className="relative z-10">外观与主题 ···</span>
+                  </GlassPopoverTrigger>
+                  <GlassPopoverContent
+                    side="bottom"
+                    align="end"
+                    sideOffset={8}
+                    data-theme={isLight ? "light" : "dark"}
+                    className={`${isLight ? "sp-light" : "sp-dark"} !w-[276px] !p-3.5`}
+                  >
+                    <GlassPopoverTitle className="!text-xs !mb-1">外观与主题设置</GlassPopoverTitle>
+                    {renderAppearanceControls()}
+                  </GlassPopoverContent>
+                </GlassPopover>
+              ) : (
+                <div className="relative">
+                  <ControlButton uiStyle={uiStyle} isLight={isLight} onClick={() => setClassicOpen((v) => !v)}>
+                    外观与主题 ···
+                  </ControlButton>
+                  {classicOpen && (
+                    <div className="absolute right-0 top-9 z-30 w-[264px] p-3 rounded-md border border-[var(--sp-border)] bg-[var(--sp-bg)] shadow-xl">
+                      {renderAppearanceControls()}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <ControlButton uiStyle={uiStyle} isLight={isLight} onClick={() => loadAll()}>
                 刷新
               </ControlButton>
@@ -210,8 +272,8 @@ function PublicSmokePingPage() {
                           }}
                           className={`w-full text-left px-2.5 py-2 rounded-xl border text-xs cursor-pointer transition-colors ${
                             active
-                              ? uiStyle === "liquid-glass"
-                                ? "border-black/15 dark:border-white/25 bg-white/70 dark:bg-white/[0.12] text-[var(--sp-text)] font-semibold shadow-sm"
+                              ? isGlass
+                                ? "border-white/75 dark:border-white/25 bg-white/35 dark:bg-white/[0.12] text-[var(--sp-text)] font-semibold shadow-sm"
                                 : "border-[var(--sp-accent)] bg-[var(--sp-panel2)] text-[var(--sp-text)] font-semibold"
                               : "border-transparent hover:border-[var(--sp-border)] text-[var(--sp-muted)]"
                           }`}

@@ -1,11 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchSeries, fetchSummary } from "../shared/api";
-import {
-  formatStyleLabel,
-  formatThemeLabel,
-  nextStylePref,
-  nextThemeMode,
-} from "../shared/theme";
+import { formatStyleLabel, formatThemeLabel } from "../shared/theme";
 import type {
   RangeKey,
   SeriesResponse,
@@ -16,17 +11,22 @@ import type {
   UiStylePref,
 } from "../shared/types";
 import {
+  AdaptiveSwitch,
   ControlButton,
   ControlLink,
   FloatingGlassPill,
+  GlassPopover,
+  GlassPopoverContent,
+  GlassPopoverTitle,
+  GlassPopoverTrigger,
   RangeSelector,
   SurfaceShell,
 } from "./GlassShell";
-import { GlassButton } from "./liquid-glass";
 import { SmokeChartCard } from "./SmokeChartCard";
 
 const GITHUB_REPO_URL = "https://github.com/luodaoyi/komari-plugin-smokeping";
-const WIDE_KEY = "sp_drawer_wide_v1";
+
+type DrawerViewMode = "closed" | "compact" | "wide";
 
 const DRAWER_RANGES: Array<{ value: RangeKey; label: string }> = [
   { value: "3h", label: "3h" },
@@ -34,6 +34,18 @@ const DRAWER_RANGES: Array<{ value: RangeKey; label: string }> = [
   { value: "3d", label: "3d" },
   { value: "7d", label: "7d" },
   { value: "30d", label: "30d" },
+];
+
+const STYLE_CHOICES: Array<{ value: UiStylePref; label: string }> = [
+  { value: "follow", label: "跟随默认" },
+  { value: "liquid-glass", label: "液态玻璃" },
+  { value: "classic", label: "经典实色" },
+];
+
+const THEME_CHOICES: Array<{ value: ThemeMode; label: string }> = [
+  { value: "auto", label: "自动" },
+  { value: "light", label: "亮色" },
+  { value: "dark", label: "暗色" },
 ];
 
 function ChevronIcon({ dir }: { dir: "left" | "right" }) {
@@ -65,26 +77,20 @@ export function FloatingDrawer({
   serverDefaultStyle,
   themeMode,
   isLight,
-  onCycleStyle,
-  onCycleTheme,
+  onChangeStyle,
+  onChangeTheme,
 }: {
   uiStyle: UiStyle;
   stylePref: UiStylePref;
   serverDefaultStyle: UiStyle;
   themeMode: ThemeMode;
   isLight: boolean;
-  onCycleStyle: (next: UiStylePref) => void;
-  onCycleTheme: (next: ThemeMode) => void;
+  onChangeStyle: (next: UiStylePref) => void;
+  onChangeTheme: (next: ThemeMode) => void;
 }) {
-  const [isOpen, setIsOpen] = useState<boolean>(false);
-  const [isWide, setIsWide] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(WIDE_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
-  const [menuOpen, setMenuOpen] = useState(false);
+  // 每次刷新页面始终默认隐藏；单按钮循环：隐藏 -> 显示(窄屏) -> 展开(宽屏) -> 隐藏
+  const [viewMode, setViewMode] = useState<DrawerViewMode>("closed");
+  const [classicMenuOpen, setClassicMenuOpen] = useState(false);
   const [range, setRange] = useState<RangeKey>("24h");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -92,28 +98,28 @@ export function FloatingDrawer({
   const [seriesMap, setSeriesMap] = useState<Record<string, SeriesResponse>>({});
   const [kpis, setKpis] = useState({ targets: "-", med: "-", loss: "-" });
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
-  const menuWrapRef = useRef<HTMLDivElement>(null);
+  const classicMenuRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(WIDE_KEY, isWide ? "1" : "0");
-    } catch {
-      // ignore
-    }
-  }, [isWide]);
+  const isOpen = viewMode !== "closed";
+  const isWide = viewMode === "wide";
+  const isGlass = uiStyle === "liquid-glass";
+
+  const cycleRightButton = () => {
+    setViewMode((prev) => (prev === "closed" ? "compact" : prev === "compact" ? "wide" : "closed"));
+  };
 
   useEffect(() => {
     const onPointerDown = (ev: PointerEvent) => {
       const target = ev.target as Element | null;
       if (!target?.closest?.("[data-sp-canvas]")) setActiveCardId(null);
-      if (menuWrapRef.current && target && !menuWrapRef.current.contains(target)) {
-        setMenuOpen(false);
+      if (classicMenuRef.current && target && !classicMenuRef.current.contains(target)) {
+        setClassicMenuOpen(false);
       }
     };
     const onKeyDown = (ev: KeyboardEvent) => {
       if (ev.key === "Escape") {
         setActiveCardId(null);
-        setMenuOpen(false);
+        setClassicMenuOpen(false);
       }
     };
     document.addEventListener("pointerdown", onPointerDown);
@@ -181,54 +187,64 @@ export function FloatingDrawer({
   }, [isOpen, loadCharts]);
 
   const panelWidth = useMemo(
-    () => (isWide ? "min(1060px, calc(100vw - 88px))" : "min(472px, calc(100vw - 88px))"),
+    () => (isWide ? "min(1060px, calc(100vw - 56px))" : "min(472px, calc(100vw - 56px))"),
     [isWide]
   );
 
-  const isGlass = uiStyle === "liquid-glass";
+  const renderSettingsPanelBody = () => (
+    <div className="space-y-3 text-xs">
+      <div className="space-y-1.5">
+        <div className="text-[11px] font-medium opacity-75">界面样式</div>
+        <RangeSelector
+          uiStyle={uiStyle}
+          value={stylePref}
+          onChange={onChangeStyle}
+          options={STYLE_CHOICES}
+          ariaLabel="选择界面样式"
+        />
+      </div>
+      <div className="space-y-1.5">
+        <div className="text-[11px] font-medium opacity-75">颜色主题</div>
+        <RangeSelector
+          uiStyle={uiStyle}
+          value={themeMode}
+          onChange={onChangeTheme}
+          options={THEME_CHOICES}
+          ariaLabel="选择颜色主题"
+        />
+      </div>
+      <div className="pt-1 border-t border-white/25 dark:border-white/10 flex items-center justify-between gap-2">
+        <span className="text-[11px] font-medium opacity-85">宽屏双列显示</span>
+        <AdaptiveSwitch
+          uiStyle={uiStyle}
+          isLight={isLight}
+          checked={isWide}
+          onChange={(v) => setViewMode(v ? "wide" : "compact")}
+        />
+      </div>
+    </div>
+  );
 
   return (
     <div className="fixed inset-y-0 right-0 z-[99990] flex items-center justify-end pointer-events-none">
       {isOpen && (
         <div
-          className="sp-interactive pointer-events-auto relative flex flex-col mr-[44px]"
+          className="sp-interactive pointer-events-auto relative flex flex-col mr-[34px]"
           style={{
             width: panelWidth,
-            maxHeight: "calc(100vh - 44px)",
+            maxHeight: "calc(100vh - 40px)",
           }}
         >
-          {isGlass ? (
-            <GlassButton
-              size="sm"
-              material="clear"
-              pull={false}
-              onClick={() => setIsWide((v) => !v)}
-              title={isWide ? "收窄侧栏" : "向左展开宽屏模式"}
-              className="sp-interactive !absolute -left-[25px] top-1/2 -translate-y-1/2 !w-[24px] !h-[64px] !px-0 !rounded-l-xl !rounded-r-none z-10 shadow-md"
-            >
-              <ChevronIcon dir={isWide ? "right" : "left"} />
-            </GlassButton>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setIsWide((v) => !v)}
-              title={isWide ? "收窄侧栏" : "向左展开宽屏模式"}
-              className="sp-interactive absolute -left-[24px] top-1/2 -translate-y-1/2 w-[24px] h-[64px] rounded-l-md border border-r-0 border-[var(--sp-border)] bg-[var(--sp-bg)] text-[var(--sp-muted)] hover:text-[var(--sp-text)] flex items-center justify-center cursor-pointer shadow-[-4px_0_12px_rgba(0,0,0,0.18)] z-10"
-            >
-              <ChevronIcon dir={isWide ? "right" : "left"} />
-            </button>
-          )}
-
           <SurfaceShell
             uiStyle={uiStyle}
             isLight={isLight}
             live={false}
-            className="flex flex-col w-full max-h-[calc(100vh-44px)]"
+            className="flex flex-col w-full max-h-[calc(100vh-40px)]"
           >
-            {/* 第一行：标题 + 核心操作（永远单行不折行；窄屏自动将样式/主题折叠进 ··· 菜单） */}
+            {/* 第一行：标题 + 折叠可选样式/主题菜单 + 刷新 + 收起（永远单行不折行） */}
             <div
               className={`px-3.5 py-2 border-b flex items-center justify-between gap-2 flex-nowrap shrink-0 ${
-                isGlass ? "border-black/[0.06] dark:border-white/[0.12]" : "border-[var(--sp-border)]"
+                isGlass ? "border-white/40 dark:border-white/[0.12]" : "border-[var(--sp-border)]"
               }`}
             >
               <div className="flex items-center gap-2 text-[13.5px] font-semibold tracking-tight text-[var(--sp-text)] min-w-0 truncate">
@@ -236,62 +252,43 @@ export function FloatingDrawer({
                 <span className="truncate">SmokePing 监控</span>
               </div>
 
-              <div className="flex items-center gap-1.5 flex-nowrap shrink-0" ref={menuWrapRef}>
-                {isWide ? (
-                  <>
-                    <RangeSelector uiStyle={uiStyle} value={range} onChange={setRange} options={DRAWER_RANGES} />
-                    <ControlButton
-                      uiStyle={uiStyle}
-                      isLight={isLight}
-                      onClick={() => onCycleStyle(nextStylePref(stylePref))}
-                      title="切换液态玻璃 / 经典实色样式"
+              <div className="flex items-center gap-1.5 flex-nowrap shrink-0">
+                {isWide && (
+                  <RangeSelector uiStyle={uiStyle} value={range} onChange={setRange} options={DRAWER_RANGES} />
+                )}
+
+                {isGlass ? (
+                  <GlassPopover from="top" tempo="quick">
+                    <GlassPopoverTrigger
+                      className="!h-7 !px-2.5 !text-xs !font-medium !bg-white/38 dark:!bg-white/[0.12] !border-white/75 dark:!border-white/20 [&>span]:!opacity-100"
+                      title="选择样式、主题与布局"
                     >
-                      {formatStyleLabel(stylePref, serverDefaultStyle)}
-                    </ControlButton>
-                    <ControlButton
-                      uiStyle={uiStyle}
-                      isLight={isLight}
-                      onClick={() => onCycleTheme(nextThemeMode(themeMode))}
-                      title="切换自动 / 亮色 / 暗色主题"
+                      <span className="relative z-10">外观 ···</span>
+                    </GlassPopoverTrigger>
+                    <GlassPopoverContent
+                      side="bottom"
+                      align="end"
+                      sideOffset={8}
+                      data-theme={isLight ? "light" : "dark"}
+                      className={`${isLight ? "sp-light" : "sp-dark"} !w-[276px] !p-3.5`}
                     >
-                      {formatThemeLabel(themeMode, isLight)}
-                    </ControlButton>
-                  </>
+                      <GlassPopoverTitle className="!text-xs !mb-1">外观与显示设置</GlassPopoverTitle>
+                      {renderSettingsPanelBody()}
+                    </GlassPopoverContent>
+                  </GlassPopover>
                 ) : (
-                  <div className="relative">
+                  <div className="relative" ref={classicMenuRef}>
                     <ControlButton
                       uiStyle={uiStyle}
                       isLight={isLight}
-                      onClick={() => setMenuOpen((v) => !v)}
-                      title="样式与主题设置"
+                      onClick={() => setClassicMenuOpen((v) => !v)}
+                      title="选择样式、主题与布局"
                     >
-                      ···
+                      外观 ···
                     </ControlButton>
-                    {menuOpen && (
-                      <div
-                        className={`absolute right-0 top-9 z-30 min-w-[164px] p-2 rounded-2xl border shadow-xl backdrop-blur-xl space-y-1.5 ${
-                          isLight
-                            ? "bg-white/88 border-white text-neutral-900 shadow-[0_12px_32px_rgba(15,23,42,0.16)]"
-                            : "bg-[#151923]/88 border-white/18 text-zinc-100 shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
-                        }`}
-                      >
-                        <div className="text-[10.5px] font-medium opacity-65 px-1">外观与主题</div>
-                        <button
-                          type="button"
-                          onClick={() => onCycleStyle(nextStylePref(stylePref))}
-                          className="w-full px-2.5 py-1.5 rounded-xl text-left text-xs font-medium flex items-center justify-between hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer border-0 bg-transparent text-inherit"
-                        >
-                          <span>样式</span>
-                          <span className="opacity-80">{formatStyleLabel(stylePref, serverDefaultStyle)}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onCycleTheme(nextThemeMode(themeMode))}
-                          className="w-full px-2.5 py-1.5 rounded-xl text-left text-xs font-medium flex items-center justify-between hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer border-0 bg-transparent text-inherit"
-                        >
-                          <span>主题</span>
-                          <span className="opacity-80">{formatThemeLabel(themeMode, isLight)}</span>
-                        </button>
+                    {classicMenuOpen && (
+                      <div className="absolute right-0 top-9 z-30 w-[264px] p-3 rounded-md border border-[var(--sp-border)] bg-[var(--sp-bg)] shadow-xl">
+                        {renderSettingsPanelBody()}
                       </div>
                     )}
                   </div>
@@ -300,17 +297,22 @@ export function FloatingDrawer({
                 <ControlButton uiStyle={uiStyle} isLight={isLight} onClick={() => loadCharts()} title="刷新数据">
                   刷新
                 </ControlButton>
-                <ControlButton uiStyle={uiStyle} isLight={isLight} onClick={() => setIsOpen(false)} title="收起面板">
+                <ControlButton
+                  uiStyle={uiStyle}
+                  isLight={isLight}
+                  onClick={() => setViewMode("closed")}
+                  title="收起隐藏"
+                >
                   收起
                 </ControlButton>
               </div>
             </div>
 
-            {/* 窄屏第二行：单行时间选择器 + 当前样式/主题速览（绝不折行） */}
+            {/* 窄屏第二行：单行时间选择器 + 当前状态速览 */}
             {!isWide && (
               <div
                 className={`px-3.5 py-1.5 border-b flex items-center justify-between gap-2 flex-nowrap shrink-0 ${
-                  isGlass ? "border-black/[0.06] dark:border-white/[0.12]" : "border-[var(--sp-border)]"
+                  isGlass ? "border-white/40 dark:border-white/[0.12]" : "border-[var(--sp-border)]"
                 }`}
               >
                 <RangeSelector uiStyle={uiStyle} value={range} onChange={setRange} options={DRAWER_RANGES} />
@@ -323,21 +325,21 @@ export function FloatingDrawer({
             {/* 吸顶固定 KPI 栏 */}
             <div
               className={`px-3.5 py-2 border-b shrink-0 ${
-                isGlass ? "border-black/[0.06] dark:border-white/[0.12]" : "border-[var(--sp-border)] bg-[var(--sp-surface)]/85"
+                isGlass ? "border-white/40 dark:border-white/[0.12]" : "border-[var(--sp-border)] bg-[var(--sp-surface)]/85"
               }`}
             >
               <div
                 className={`grid grid-cols-3 rounded-xl overflow-hidden border ${
                   isGlass
                     ? isLight
-                      ? "border-white/80 bg-white/46 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
-                      : "border-white/[0.16] bg-white/[0.07] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+                      ? "border-white/70 bg-white/[0.22] shadow-[inset_0_1px_0_rgba(255,255,255,0.88)]"
+                      : "border-white/[0.16] bg-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
                     : "border-[var(--sp-border)] bg-[var(--sp-bg)]/90 rounded-[6px]"
                 }`}
               >
                 <div
                   className={`px-2.5 py-1.5 border-r flex flex-col gap-0.5 min-w-0 ${
-                    isGlass ? "border-black/[0.06] dark:border-white/[0.10]" : "border-[var(--sp-border)]"
+                    isGlass ? "border-white/45 dark:border-white/[0.10]" : "border-[var(--sp-border)]"
                   }`}
                 >
                   <span className="text-[10.5px] text-[var(--sp-subtle)] font-medium whitespace-nowrap">靶点 / 链路</span>
@@ -347,7 +349,7 @@ export function FloatingDrawer({
                 </div>
                 <div
                   className={`px-2.5 py-1.5 border-r flex flex-col gap-0.5 min-w-0 ${
-                    isGlass ? "border-black/[0.06] dark:border-white/[0.10]" : "border-[var(--sp-border)]"
+                    isGlass ? "border-white/45 dark:border-white/[0.10]" : "border-[var(--sp-border)]"
                   }`}
                 >
                   <span className="text-[10.5px] text-[var(--sp-subtle)] font-medium whitespace-nowrap">中位延迟</span>
@@ -377,7 +379,7 @@ export function FloatingDrawer({
                 </div>
               )}
               {!errorMsg && pairs.length === 0 && (
-                <div className="p-6 text-center text-xs text-[var(--sp-muted)] rounded-2xl border border-white/60 dark:border-white/14 bg-white/40 dark:bg-white/[0.06]">
+                <div className="p-6 text-center text-xs text-[var(--sp-muted)] rounded-2xl border border-white/60 dark:border-white/14 bg-white/20 dark:bg-white/[0.06]">
                   {loading ? "加载图表中..." : "暂未配置探测靶点，请进入「管理 → SmokePing 靶点管理」添加目标。"}
                 </div>
               )}
@@ -413,7 +415,7 @@ export function FloatingDrawer({
             {/* 底部栏 */}
             <div
               className={`px-3.5 py-2 border-t flex items-center justify-between gap-2 text-xs text-[var(--sp-muted)] shrink-0 ${
-                isGlass ? "border-black/[0.06] dark:border-white/[0.12]" : "border-[var(--sp-border)]"
+                isGlass ? "border-white/40 dark:border-white/[0.12]" : "border-[var(--sp-border)]"
               }`}
             >
               <ControlLink uiStyle={uiStyle} isLight={isLight} href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">
@@ -433,26 +435,14 @@ export function FloatingDrawer({
         </div>
       )}
 
-      {/* 右侧垂直居中悬浮展开/折叠耳把：与左侧宽屏耳把镜像对称 */}
-      {isOpen ? (
-        <div className="sp-interactive pointer-events-auto fixed right-[19px] top-1/2 -translate-y-1/2 z-[99991]">
+      {/* 右侧唯一按钮：垂直居中贴右，依次切换 隐藏 -> 显示 -> 展开 -> 隐藏 */}
+      <div className="sp-interactive pointer-events-auto fixed right-0 top-1/2 -translate-y-1/2 z-[99991]">
+        {viewMode === "closed" ? (
           <FloatingGlassPill
             uiStyle={uiStyle}
             isLight={isLight}
-            onClick={() => setIsOpen(false)}
-            title="收起 SmokePing 面板"
-            className="!w-[24px] !h-[64px] !px-0 !rounded-r-xl !rounded-l-none border-l-0"
-          >
-            <ChevronIcon dir="right" />
-          </FloatingGlassPill>
-        </div>
-      ) : (
-        <div className="sp-interactive pointer-events-auto fixed right-0 top-1/2 -translate-y-1/2 z-[99991]">
-          <FloatingGlassPill
-            uiStyle={uiStyle}
-            isLight={isLight}
-            onClick={() => setIsOpen(true)}
-            title="展开 SmokePing 烟雾监控"
+            onClick={cycleRightButton}
+            title="点击显示 SmokePing 监控"
             className="!w-[34px] !h-auto !py-3.5 !px-0 !rounded-l-2xl !rounded-r-none border-r-0"
           >
             <span className="flex flex-col items-center gap-2 leading-none">
@@ -463,8 +453,18 @@ export function FloatingDrawer({
               <ChevronIcon dir="left" />
             </span>
           </FloatingGlassPill>
-        </div>
-      )}
+        ) : (
+          <FloatingGlassPill
+            uiStyle={uiStyle}
+            isLight={isLight}
+            onClick={cycleRightButton}
+            title={viewMode === "compact" ? "点击向左展开宽屏模式" : "点击收起隐藏 SmokePing 面板"}
+            className="!w-[28px] !h-[72px] !px-0 !rounded-l-2xl !rounded-r-none border-r-0"
+          >
+            <ChevronIcon dir={viewMode === "compact" ? "left" : "right"} />
+          </FloatingGlassPill>
+        )}
+      </div>
     </div>
   );
 }

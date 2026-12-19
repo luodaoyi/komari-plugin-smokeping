@@ -14,7 +14,14 @@ import type {
   TargetMode,
   UiStyle,
 } from "../shared/types";
-import { ControlButton, ControlLink, RangeSelector, SurfaceShell } from "./GlassShell";
+import {
+  AdaptiveCheckbox,
+  AdaptiveSelect,
+  ControlButton,
+  ControlLink,
+  RangeSelector,
+  SurfaceShell,
+} from "./GlassShell";
 
 function isDialogLight(el: Element): boolean {
   try {
@@ -138,17 +145,20 @@ function InlineAdminCard({
   const activeStyle = defaultUiStyle;
   const inputCls =
     activeStyle === "liquid-glass"
-      ? `w-full px-2.5 py-1.5 rounded-lg border text-xs outline-none ${
+      ? `w-full px-3 py-1.5 rounded-full border text-xs outline-none backdrop-blur-sm ${
           light
-            ? "bg-white/75 border-black/12 text-neutral-900"
-            : "bg-white/[0.08] border-white/15 text-zinc-100"
+            ? "bg-white/40 border-white/75 text-neutral-900 placeholder:text-neutral-500"
+            : "bg-white/[0.08] border-white/15 text-zinc-100 placeholder:text-zinc-400"
         }`
       : `w-full px-2.5 py-1.5 rounded border text-xs outline-none ${
           light ? "bg-white border-zinc-300 text-zinc-900" : "bg-[#090a0d] border-[#2e323c] text-zinc-100"
         }`;
 
   return (
-    <div className={`mt-3 text-xs ${light ? "sp-light text-neutral-900" : "sp-dark text-zinc-100"}`}>
+    <div
+      data-theme={light ? "light" : "dark"}
+      className={`mt-3 text-xs ${light ? "sp-light text-neutral-900" : "sp-dark text-zinc-100"}`}
+    >
       <SurfaceShell uiStyle={activeStyle} isLight={light} clearBackdrop={false} className="p-3.5 space-y-2.5">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <b>SmokePing 靶点与全局默认样式</b>
@@ -176,8 +186,8 @@ function InlineAdminCard({
 
         {/* 默认前端样式开关 */}
         <div
-          className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border ${
-            light ? "border-black/10 bg-white/55" : "border-white/14 bg-white/[0.06]"
+          className={`flex items-center justify-between gap-2 px-3 py-2 rounded-2xl border ${
+            light ? "border-white/70 bg-white/25" : "border-white/15 bg-white/[0.06]"
           }`}
         >
           <span className="font-medium">前端默认样式</span>
@@ -198,8 +208,8 @@ function InlineAdminCard({
             targets.map((t) => (
               <div
                 key={t.id}
-                className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border ${
-                  light ? "border-black/10 bg-white/55" : "border-white/14 bg-white/[0.06]"
+                className={`flex items-center justify-between gap-2 px-3 py-1.5 rounded-2xl border ${
+                  light ? "border-white/70 bg-white/25" : "border-white/15 bg-white/[0.06]"
                 }`}
               >
                 <div className="min-w-0 truncate">
@@ -212,7 +222,7 @@ function InlineAdminCard({
                   uiStyle={activeStyle}
                   isLight={light}
                   onClick={() => handleDel(t.id)}
-                  className="!h-6 !px-2 !text-[11px] !bg-red-600/85 !text-white !border-red-500/40"
+                  className="!h-6 !px-2.5 !text-[11px] !bg-red-600/85 !text-white"
                 >
                   删除
                 </ControlButton>
@@ -222,76 +232,99 @@ function InlineAdminCard({
         </div>
 
         {/* 快速新增靶点 */}
-        <div className="grid grid-cols-2 gap-1.5">
-          <select value={mode} onChange={(e) => setMode(e.target.value as TargetMode)} className={inputCls}>
-            <option value="manual">目标类型: 手动地址</option>
-            <option value="node">目标类型: 选择节点</option>
-          </select>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="展示别名 (选填，不公开IP)"
-            className={inputCls}
+        <div className="grid grid-cols-2 gap-2 items-end">
+          <AdaptiveSelect
+            uiStyle={activeStyle}
+            isLight={light}
+            label="目标类型"
+            value={mode}
+            options={[
+              { value: "manual", label: "手动地址" },
+              { value: "node", label: "选择节点" },
+            ]}
+            onChange={(v) => setMode(v as TargetMode)}
           />
-          {mode === "manual" ? (
+          <div>
+            <label className="block opacity-75 mb-1 text-[11px]">展示别名</label>
             <input
-              value={host}
-              onChange={(e) => setHost(e.target.value)}
-              placeholder="探测目标 (IP/域名，不对外公开)"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="选填（不公开IP）"
               className={inputCls}
             />
+          </div>
+          {mode === "manual" ? (
+            <div>
+              <label className="block opacity-75 mb-1 text-[11px]">探测目标</label>
+              <input
+                value={host}
+                onChange={(e) => setHost(e.target.value)}
+                placeholder="IP / 域名（后台可见）"
+                className={inputCls}
+              />
+            </div>
           ) : (
             <>
-              <select value={targetNode} onChange={(e) => setTargetNode(e.target.value)} className={inputCls}>
-                {nodes.map((n) => (
-                  <option key={n.uuid} value={n.uuid}>
-                    {n.name}
-                  </option>
-                ))}
-              </select>
-              <select value={ipVer} onChange={(e) => setIpVer(e.target.value as IpVersion)} className={inputCls}>
-                <option value="ipv4">节点 IPv4</option>
-                <option value="ipv6">节点 IPv6</option>
-              </select>
+              <AdaptiveSelect
+                uiStyle={activeStyle}
+                isLight={light}
+                label="被探测节点"
+                value={targetNode}
+                options={nodes.map((n) => ({ value: n.uuid, label: n.name }))}
+                onChange={setTargetNode}
+              />
+              <AdaptiveSelect
+                uiStyle={activeStyle}
+                isLight={light}
+                label="IP 协议"
+                value={ipVer}
+                options={[
+                  { value: "ipv4", label: "IPv4" },
+                  { value: "ipv6", label: "IPv6" },
+                ]}
+                onChange={(v) => setIpVer(v as IpVersion)}
+              />
             </>
           )}
-          <select value={proto} onChange={(e) => setProto(e.target.value as ProbeType)} className={inputCls}>
-            <option value="icmp6">ICMPv6</option>
-            <option value="icmp">ICMPv4</option>
-            <option value="tcp">TCP</option>
-            <option value="http">HTTP</option>
-          </select>
-          <input
-            value={group}
-            onChange={(e) => setGroup(e.target.value)}
-            placeholder="分组名称"
-            className={inputCls}
+          <AdaptiveSelect
+            uiStyle={activeStyle}
+            isLight={light}
+            label="探测协议"
+            value={proto}
+            options={[
+              { value: "icmp6", label: "ICMPv6" },
+              { value: "icmp", label: "ICMPv4" },
+              { value: "tcp", label: "TCP" },
+              { value: "http", label: "HTTP" },
+            ]}
+            onChange={(v) => setProto(v as ProbeType)}
           />
+          <div>
+            <label className="block opacity-75 mb-1 text-[11px]">分组名称</label>
+            <input
+              value={group}
+              onChange={(e) => setGroup(e.target.value)}
+              placeholder="分组名称"
+              className={inputCls}
+            />
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {nodes.slice(0, 12).map((n) => {
-            const checked = selectedNodes.includes(n.uuid);
-            return (
-              <label
-                key={n.uuid}
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border cursor-pointer text-[11px] ${
-                  light ? "border-black/10 bg-white/55" : "border-white/14 bg-white/[0.06]"
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  onChange={(e) => {
-                    setSelectedNodes((prev) =>
-                      e.target.checked ? [...prev, n.uuid] : prev.filter((x) => x !== n.uuid)
-                    );
-                  }}
-                />
-                {n.name}
-              </label>
-            );
-          })}
+          {nodes.slice(0, 12).map((n) => (
+            <AdaptiveCheckbox
+              key={n.uuid}
+              uiStyle={activeStyle}
+              isLight={light}
+              checked={selectedNodes.includes(n.uuid)}
+              label={n.name}
+              onChange={(checked) =>
+                setSelectedNodes((prev) =>
+                  checked ? [...prev, n.uuid] : prev.filter((x) => x !== n.uuid)
+                )
+              }
+            />
+          ))}
         </div>
 
         <div className="flex items-center justify-between gap-2">
