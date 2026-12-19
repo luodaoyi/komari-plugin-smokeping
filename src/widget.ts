@@ -55,11 +55,13 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
 #sp-widget-root .sp-drawer {
   display: none !important;
   position: fixed !important;
-  top: 16px !important;
+  top: auto !important;
   right: 16px !important;
-  bottom: 16px !important;
+  bottom: 80px !important;
   width: 472px !important;
-  max-width: calc(100vw - 24px) !important;
+  max-width: calc(100vw - 28px) !important;
+  height: auto !important;
+  max-height: calc(100vh - 104px) !important;
   background: var(--sp-bg) !important;
   border-radius: 6px !important;
   box-shadow: var(--sp-shadow) !important;
@@ -69,21 +71,37 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   pointer-events: auto !important;
   z-index: 100000 !important;
 }
+#sp-widget-root .sp-drawer.sp-wide {
+  width: min(1060px, calc(100vw - 36px)) !important;
+}
 #sp-widget-root .sp-drawer.sp-open { display: flex !important; }
 #sp-widget-root .sp-drawer-inner {
   display: flex !important;
   flex-direction: column !important;
   width: 100% !important;
-  height: 100% !important;
+  max-height: inherit !important;
   border-radius: 6px !important;
   overflow: hidden !important;
 }
+#sp-widget-root .sp-cards-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 10px !important;
+}
+#sp-widget-root .sp-drawer.sp-wide .sp-cards-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+@media (max-width: 820px) {
+  #sp-widget-root .sp-drawer.sp-wide .sp-cards-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
 #sp-widget-root .sp-collapse-ear {
   position: absolute !important;
-  left: -22px !important;
+  left: -24px !important;
   top: 50% !important;
   margin-top: -28px !important;
-  width: 22px !important;
+  width: 24px !important;
   height: 56px !important;
   background: var(--sp-bg) !important;
   border: 1px solid var(--sp-border) !important;
@@ -94,11 +112,12 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   align-items: center !important;
   justify-content: center !important;
   cursor: pointer !important;
-  font-size: 13px !important;
+  font-size: 14px !important;
   font-weight: 600 !important;
   box-shadow: -4px 0 12px rgba(0, 0, 0, 0.14) !important;
 }
 #sp-widget-root .sp-collapse-ear:hover { color: var(--sp-text) !important; background: var(--sp-surface) !important; }
+#sp-widget-root .sp-fab.sp-active { border-color: var(--sp-text) !important; }
 
 #sp-widget-root .sp-fab {
   position: fixed !important;
@@ -365,8 +384,10 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   var GH_URL = "${GITHUB_REPO_URL}";
   var POS_KEY = "sp_fab_pos_v3";
   var OPEN_KEY = "sp_drawer_open_v1";
+  var WIDE_KEY = "sp_drawer_wide_v1";
   var curRange = "30h";
   var isOpen = false;
+  var isWide = false;
   var fabDragging = false;
 
   function isAdminPath() {
@@ -463,7 +484,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
           '<span class="sp-fab-dot" id="spFabDot"></span>' +
         '</button>' +
         '<div class="sp-drawer" id="spDrawer">' +
-          '<button type="button" class="sp-collapse-ear" id="spCollapseEar" title="折叠到右侧">›</button>' +
+          '<button type="button" class="sp-collapse-ear" id="spExpandEar" title="向左展开宽屏视图">‹</button>' +
           '<div class="sp-drawer-inner" id="spPanel">' +
             '<div class="sp-hd">' +
               '<div class="sp-hd-l">' +
@@ -478,7 +499,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
                   '<button type="button" class="sp-seg-btn" data-range="400d">400d</button>' +
                 '</div>' +
                 '<button type="button" class="sp-icon-btn" id="spRefreshBtn" title="刷新">刷新</button>' +
-                '<button type="button" class="sp-icon-btn" id="spCloseBtn" title="折叠收起">收起 ›</button>' +
+                '<button type="button" class="sp-icon-btn" id="spCloseBtn" title="收起面板">收起</button>' +
               '</div>' +
             '</div>' +
             '<div class="sp-body">' +
@@ -487,7 +508,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
                 '<div class="sp-kpi"><div class="sp-kpi-l">最新中位延迟</div><div class="sp-kpi-v" id="spKpiMed">-</div></div>' +
                 '<div class="sp-kpi"><div class="sp-kpi-l">链路状态</div><div class="sp-kpi-v" id="spKpiLoss">-</div></div>' +
               '</div>' +
-              '<div id="spCardsList" style="display:flex;flex-direction:column;gap:10px;">加载图表中...</div>' +
+              '<div id="spCardsList" class="sp-cards-grid">加载图表中...</div>' +
             '</div>' +
             '<div class="sp-ft">' +
               '<a class="sp-gh" href="' + GH_URL + '" target="_blank" rel="noopener" title="访问 GitHub 仓库">' +
@@ -503,6 +524,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       bindEvents();
       placeFab();
       try {
+        if (localStorage.getItem(WIDE_KEY) === "1") setWide(true, true);
         if (localStorage.getItem(OPEN_KEY) === "1") openPanel();
       } catch (e) {}
     } else {
@@ -529,6 +551,42 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
     fab.style.setProperty("top", "auto", "important");
     fab.style.setProperty("right", pos.right + "px", "important");
     fab.style.setProperty("bottom", pos.bottom + "px", "important");
+    syncDrawerBounds(pos.bottom);
+  }
+
+  function syncDrawerBounds(fabBottom) {
+    var dr = document.getElementById("spDrawer");
+    if (!dr) return;
+    var b = typeof fabBottom === "number" ? fabBottom : 24;
+    if (typeof fabBottom !== "number") {
+      var fab = document.getElementById("spFabBtn");
+      if (fab) {
+        var rc = fab.getBoundingClientRect();
+        if (rc.height > 0) b = Math.round(Math.max(12, window.innerHeight - rc.bottom));
+      }
+    }
+    var drBottom = Math.min(Math.max(76, b + 54), Math.max(76, window.innerHeight - 240));
+    dr.style.setProperty("bottom", drBottom + "px", "important");
+    dr.style.setProperty("max-height", "calc(100vh - " + (drBottom + 18) + "px)", "important");
+  }
+
+  function setWide(nextWide, skipRedraw) {
+    isWide = !!nextWide;
+    try { localStorage.setItem(WIDE_KEY, isWide ? "1" : "0"); } catch (e) {}
+    var dr = document.getElementById("spDrawer");
+    var ear = document.getElementById("spExpandEar");
+    if (dr) dr.classList.toggle("sp-wide", isWide);
+    if (ear) {
+      ear.textContent = isWide ? "›" : "‹";
+      ear.title = isWide ? "收窄回右侧栏" : "向左展开宽屏视图";
+    }
+    if (!skipRedraw && dr && isOpen) {
+      requestAnimationFrame(function () {
+        dr.querySelectorAll("canvas").forEach(function (cv) {
+          if (cv._spState) renderWidgetChart(cv);
+        });
+      });
+    }
   }
 
   function bindEvents() {
@@ -536,7 +594,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
     var drawer = document.getElementById("spDrawer");
     var panel = document.getElementById("spPanel");
     var closeBtn = document.getElementById("spCloseBtn");
-    var earBtn = document.getElementById("spCollapseEar");
+    var earBtn = document.getElementById("spExpandEar");
     var dragging = false, sx = 0, sy = 0, ol = 0, ot = 0;
 
     fab.onpointerdown = function (e) {
@@ -559,6 +617,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
         fab.style.setProperty("top", "auto", "important");
         fab.style.setProperty("right", nr + "px", "important");
         fab.style.setProperty("bottom", nb + "px", "important");
+        syncDrawerBounds(nb);
       }
     };
     fab.onpointerup = function (e) {
@@ -570,6 +629,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
         var nr = Math.round(Math.max(12, window.innerWidth - rc.right));
         var nb = Math.round(Math.max(12, window.innerHeight - rc.bottom));
         try { localStorage.setItem(POS_KEY, JSON.stringify({ right: nr, bottom: nb })); } catch (err) {}
+        syncDrawerBounds(nb);
       } else {
         togglePanel();
       }
@@ -585,7 +645,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
     });
 
     closeBtn.onclick = function () { closePanel(); };
-    if (earBtn) earBtn.onclick = function () { closePanel(); };
+    if (earBtn) earBtn.onclick = function () { setWide(!isWide, false); };
     document.getElementById("spRefreshBtn").onclick = function () { loadAllCharts(); };
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && isOpen) closePanel(); });
 
@@ -605,7 +665,11 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
     var dr = document.getElementById("spDrawer");
     var fab = document.getElementById("spFabBtn");
     if (dr) dr.classList.add("sp-open");
-    if (fab) fab.style.setProperty("display", "none", "important");
+    if (fab) {
+      fab.classList.add("sp-active");
+      fab.title = "隐藏 SmokePing 面板";
+    }
+    syncDrawerBounds();
     loadAllCharts();
   }
   function closePanel() {
@@ -614,7 +678,10 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
     var dr = document.getElementById("spDrawer");
     var fab = document.getElementById("spFabBtn");
     if (dr) dr.classList.remove("sp-open");
-    if (fab) fab.style.setProperty("display", "flex", "important");
+    if (fab) {
+      fab.classList.remove("sp-active");
+      fab.title = "展开 SmokePing 右侧监控面板";
+    }
     var tip = document.getElementById("spTip");
     if (tip) tip.style.display = "none";
   }
@@ -883,6 +950,17 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       if (prev.median === null || cur.median === null || cur.ts - prev.ts > maxGap) continue;
       ctx.strokeStyle = lossColor(cur.loss_pct);
       ctx.beginPath(); ctx.moveTo(xOf(prev.ts), yOf(prev.median)); ctx.lineTo(xOf(cur.ts), yOf(cur.median)); ctx.stroke();
+    }
+    // 孤立单点或少量样本也画圆点锚标，防止出现“有统计值但图面空白”
+    for (var i = 0; i < vis.length; i++) {
+      var cur = vis[i];
+      if (cur.median === null) continue;
+      var hasPrev = i > 0 && vis[i - 1].median !== null && (cur.ts - vis[i - 1].ts <= maxGap);
+      var hasNext = i + 1 < vis.length && vis[i + 1].median !== null && (vis[i + 1].ts - cur.ts <= maxGap);
+      if (!hasPrev && !hasNext) {
+        ctx.fillStyle = lossColor(cur.loss_pct);
+        ctx.beginPath(); ctx.arc(xOf(cur.ts), yOf(cur.median), 2.5, 0, Math.PI * 2); ctx.fill();
+      }
     }
 
     if (st.hoverBest && st.hoverBest.ts >= startTs && st.hoverBest.ts <= endTs) {
