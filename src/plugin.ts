@@ -196,7 +196,7 @@ definePlugin({
 
     // 2. 健康检查
     server.route("GET", "/api/plugin/smokeping/health", (_req, res) => {
-      jsonResponse(res, { ok: true, plugin: "smokeping", version: "0.2.1", time: Math.floor(Date.now() / 1000) });
+      jsonResponse(res, { ok: true, plugin: "smokeping", version: "0.2.2", time: Math.floor(Date.now() / 1000) });
     });
 
     // 2.5 直接渲染 SVG 图片（可直接用于 <img> 标签或下载）

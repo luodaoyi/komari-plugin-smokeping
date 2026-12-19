@@ -1,10 +1,11 @@
 /**
- * 注入到 Komari 前端与后台的现代化 GUI 小组件
- * - 前台：48x48 可拖拽毛玻璃烟雾图标按钮 → 点击直接在浮窗里展示所有 SmokePing 烟雾图表（不跳新页）
- *   - 左下角：GitHub 图标快捷链接（点击打开仓库）
- *   - 右下角：「完整图表 ↗」按钮（点击弹出独立全屏页面）
- *   - 严格脱敏：前台接口与渲染绝不显示任何真实 IP 地址
- * - 后台：在插件配置弹窗内自动注入「监控源节点与探测目标管理」卡片
+ * 注入到 Komari 前端与后台的现代化 GUI 小组件（OpenAI Codex / Linear 极简高对比实色风格）
+ * - 零毛玻璃透明感：100% 实色高对比面板 + 1px 精密分隔线 + 微圆角 (4px~6px)
+ * - 前台：44x44 可拖拽实色图标按钮 → 点击直接在居中实色浮窗中展示全部 SmokePing 烟雾图表
+ *   - 左下角：GitHub 图标快捷链接
+ *   - 右下角：「完整图表 ↗」高对比主按钮（弹出独立全屏页）
+ *   - 严格脱敏：绝不暴露任何真实 IP 地址
+ * - 后台：在插件设置弹窗内自动注入「监控源节点与探测目标管理」卡片
  */
 
 export const GITHUB_REPO_URL = "https://github.com/luodaoyi/komari-plugin-smokeping";
@@ -12,45 +13,67 @@ export const GITHUB_REPO_URL = "https://github.com/luodaoyi/komari-plugin-smokep
 export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
 #sp-widget-root, #sp-widget-root * {
   box-sizing: border-box !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", Roboto, sans-serif !important;
+  -webkit-font-smoothing: antialiased !important;
 }
 #sp-widget-root {
-  --sp-bg: rgba(15, 23, 42, 0.94);
-  --sp-card: rgba(30, 41, 59, 0.72);
-  --sp-chart: #0b1220;
-  --sp-border: 1px solid rgba(148, 163, 184, 0.2);
-  --sp-text: #f1f5f9;
-  --sp-muted: #94a3b8;
-  --sp-accent: #38bdf8;
-  --sp-ok: #22c55e;
+  --sp-bg: #0d0f12;
+  --sp-surface: #14171c;
+  --sp-surface-2: #1b1f26;
+  --sp-chart: #0a0c0f;
+  --sp-border: #272b33;
+  --sp-border-soft: #1e2229;
+  --sp-text: #f4f4f5;
+  --sp-muted: #a1a1aa;
+  --sp-subtle: #71717a;
+  --sp-btn-bg: #f4f4f5;
+  --sp-btn-fg: #09090b;
+  --sp-accent: #10b981;
   --sp-err: #ef4444;
-  --sp-grid: rgba(148, 163, 184, 0.14);
-  --sp-smoke: 203, 213, 225;
+  --sp-grid: rgba(161, 161, 170, 0.14);
+  --sp-smoke: 228, 228, 231;
+  --sp-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px #272b33;
   pointer-events: none !important;
   z-index: 99990 !important;
 }
 #sp-widget-root.sp-light {
-  --sp-bg: rgba(255, 255, 255, 0.95);
-  --sp-card: rgba(241, 245, 249, 0.88);
-  --sp-chart: #f8fafc;
-  --sp-border: 1px solid rgba(15, 23, 42, 0.12);
-  --sp-text: #0f172a;
-  --sp-muted: #475569;
-  --sp-accent: #0284c7;
-  --sp-grid: rgba(100, 116, 139, 0.22);
-  --sp-smoke: 15, 23, 42;
+  --sp-bg: #ffffff;
+  --sp-surface: #fafafa;
+  --sp-surface-2: #f4f4f5;
+  --sp-chart: #ffffff;
+  --sp-border: #e4e4e7;
+  --sp-border-soft: #f4f4f5;
+  --sp-text: #09090b;
+  --sp-muted: #52525b;
+  --sp-subtle: #71717a;
+  --sp-btn-bg: #18181b;
+  --sp-btn-fg: #ffffff;
+  --sp-accent: #16a34a;
+  --sp-err: #dc2626;
+  --sp-grid: rgba(113, 113, 122, 0.14);
+  --sp-smoke: 24, 24, 27;
+  --sp-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.18), 0 0 0 1px #e4e4e7;
 }
+
+#sp-widget-root .sp-scrim {
+  display: none !important;
+  position: fixed !important;
+  inset: 0 !important;
+  background: rgba(9, 9, 11, 0.36) !important;
+  pointer-events: auto !important;
+  z-index: 100000 !important;
+}
+#sp-widget-root .sp-scrim.sp-open { display: block !important; }
+
 #sp-widget-root .sp-fab {
   position: fixed !important;
-  width: 48px !important;
-  height: 48px !important;
-  border-radius: 13px !important;
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 6px !important;
   background: var(--sp-bg) !important;
-  border: var(--sp-border) !important;
-  color: var(--sp-accent) !important;
-  backdrop-filter: blur(20px) !important;
-  -webkit-backdrop-filter: blur(20px) !important;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.2) !important;
+  border: 1px solid var(--sp-border) !important;
+  color: var(--sp-text) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -59,146 +82,204 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   touch-action: none !important;
   pointer-events: auto !important;
   z-index: 99991 !important;
-  transition: transform 0.15s ease, box-shadow 0.2s ease !important;
+  transition: border-color 0.15s ease, transform 0.12s ease !important;
 }
 #sp-widget-root .sp-fab:hover {
-  transform: translateY(-2px) scale(1.04) !important;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45) !important;
+  border-color: var(--sp-text) !important;
+  transform: translateY(-1px) !important;
 }
-#sp-widget-root .sp-fab:active { cursor: grabbing !important; transform: scale(0.96) !important; }
+#sp-widget-root .sp-fab:active { cursor: grabbing !important; transform: scale(0.97) !important; }
 #sp-widget-root .sp-fab-dot {
   position: absolute !important;
-  top: -3px !important;
-  right: -3px !important;
-  width: 10px !important;
-  height: 10px !important;
-  border-radius: 50% !important;
-  background: var(--sp-ok) !important;
-  border: 2px solid #0f172a !important;
+  top: 5px !important;
+  right: 5px !important;
+  width: 7px !important;
+  height: 7px !important;
+  border-radius: 2px !important;
+  background: var(--sp-accent) !important;
 }
-#sp-widget-root .sp-fab-dot.alert { background: var(--sp-err) !important; box-shadow: 0 0 8px var(--sp-err) !important; }
+#sp-widget-root .sp-fab-dot.alert { background: var(--sp-err) !important; }
 
 #sp-widget-root .sp-panel {
   display: none !important;
   position: fixed !important;
-  width: 580px !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  width: 660px !important;
   max-width: calc(100vw - 24px) !important;
-  max-height: 82vh !important;
+  max-height: 84vh !important;
   background: var(--sp-bg) !important;
-  border: var(--sp-border) !important;
-  border-radius: 16px !important;
-  backdrop-filter: blur(28px) !important;
-  -webkit-backdrop-filter: blur(28px) !important;
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.52) !important;
+  border-radius: 6px !important;
+  box-shadow: var(--sp-shadow) !important;
   color: var(--sp-text) !important;
   flex-direction: column !important;
   overflow: hidden !important;
   pointer-events: auto !important;
   z-index: 100001 !important;
-  resize: both !important;
 }
 #sp-widget-root .sp-panel.sp-open {
   display: flex !important;
-  animation: spPop 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  animation: spCodexIn 0.14s ease-out !important;
 }
-@keyframes spPop {
-  from { opacity: 0; transform: translateY(10px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+@keyframes spCodexIn {
+  from { opacity: 0; transform: translate(-50%, -48%) scale(0.99); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
+
 #sp-widget-root .sp-hd {
-  padding: 13px 16px !important;
-  border-bottom: var(--sp-border) !important;
+  height: 46px !important;
+  padding: 0 16px !important;
+  background: var(--sp-bg) !important;
+  border-bottom: 1px solid var(--sp-border) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  gap: 8px !important;
+  gap: 12px !important;
   flex-shrink: 0 !important;
 }
-#sp-widget-root .sp-hd-l { display: flex !important; align-items: center !important; gap: 9px !important; font-weight: 700 !important; font-size: 14px !important; }
-#sp-widget-root .sp-hd-r { display: flex !important; align-items: center !important; gap: 6px !important; flex-wrap: wrap !important; }
-#sp-widget-root .sp-btn {
-  border: var(--sp-border) !important;
-  background: var(--sp-card) !important;
+#sp-widget-root .sp-hd-l {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  letter-spacing: -0.01em !important;
   color: var(--sp-text) !important;
-  border-radius: 8px !important;
-  padding: 4px 9px !important;
+}
+#sp-widget-root .sp-hd-r { display: flex !important; align-items: center !important; gap: 8px !important; }
+
+#sp-widget-root .sp-seg {
+  display: inline-flex !important;
+  align-items: center !important;
+  background: var(--sp-surface-2) !important;
+  border: 1px solid var(--sp-border) !important;
+  border-radius: 5px !important;
+  padding: 2px !important;
+  gap: 2px !important;
+}
+#sp-widget-root .sp-seg-btn {
+  border: none !important;
+  background: transparent !important;
+  color: var(--sp-muted) !important;
+  border-radius: 3px !important;
+  padding: 3px 9px !important;
   font-size: 11px !important;
+  font-weight: 500 !important;
+  font-variant-numeric: tabular-nums !important;
   cursor: pointer !important;
-  text-decoration: none !important;
-  line-height: 1.4 !important;
+  line-height: 1.3 !important;
 }
-#sp-widget-root .sp-btn:hover, #sp-widget-root .sp-btn.active {
-  border-color: var(--sp-accent) !important;
-  color: var(--sp-accent) !important;
+#sp-widget-root .sp-seg-btn:hover { color: var(--sp-text) !important; }
+#sp-widget-root .sp-seg-btn.active {
+  background: var(--sp-bg) !important;
+  color: var(--sp-text) !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
 }
+
+#sp-widget-root .sp-icon-btn {
+  height: 26px !important;
+  padding: 0 8px !important;
+  border: 1px solid var(--sp-border) !important;
+  background: var(--sp-bg) !important;
+  color: var(--sp-muted) !important;
+  border-radius: 5px !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+#sp-widget-root .sp-icon-btn:hover { color: var(--sp-text) !important; border-color: var(--sp-muted) !important; }
+
 #sp-widget-root .sp-body {
-  padding: 12px 16px !important;
+  padding: 14px 16px !important;
   overflow-y: auto !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 12px !important;
   flex: 1 1 auto !important;
   min-height: 0 !important;
+  background: var(--sp-surface) !important;
 }
 #sp-widget-root .sp-body::-webkit-scrollbar { width: 5px !important; }
-#sp-widget-root .sp-body::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25) !important; border-radius: 4px !important; }
+#sp-widget-root .sp-body::-webkit-scrollbar-thumb { background: var(--sp-border) !important; border-radius: 2px !important; }
 
 #sp-widget-root .sp-kpis {
   display: grid !important;
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 8px !important;
+  background: var(--sp-bg) !important;
+  border: 1px solid var(--sp-border) !important;
+  border-radius: 5px !important;
+  overflow: hidden !important;
 }
 #sp-widget-root .sp-kpi {
-  background: var(--sp-card) !important;
-  border: var(--sp-border) !important;
-  border-radius: 10px !important;
-  padding: 8px 10px !important;
+  padding: 10px 14px !important;
+  border-right: 1px solid var(--sp-border) !important;
 }
-#sp-widget-root .sp-kpi-l { font-size: 10px !important; color: var(--sp-muted) !important; }
-#sp-widget-root .sp-kpi-v { font-size: 14px !important; font-weight: 700 !important; margin-top: 2px !important; }
+#sp-widget-root .sp-kpi:last-child { border-right: none !important; }
+#sp-widget-root .sp-kpi-l { font-size: 11px !important; color: var(--sp-subtle) !important; font-weight: 500 !important; }
+#sp-widget-root .sp-kpi-v {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  margin-top: 3px !important;
+  color: var(--sp-text) !important;
+  font-variant-numeric: tabular-nums !important;
+}
 
 #sp-widget-root .sp-chart-card {
-  background: var(--sp-card) !important;
-  border: var(--sp-border) !important;
-  border-radius: 12px !important;
-  padding: 10px 12px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 8px !important;
+  background: var(--sp-bg) !important;
+  border: 1px solid var(--sp-border) !important;
+  border-radius: 5px !important;
+  overflow: hidden !important;
 }
 #sp-widget-root .sp-card-top {
+  padding: 10px 14px !important;
+  border-bottom: 1px solid var(--sp-border-soft) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
   gap: 8px !important;
 }
-#sp-widget-root .sp-card-title { font-size: 13px !important; font-weight: 700 !important; }
-#sp-widget-root .sp-card-meta { font-size: 11px !important; color: var(--sp-muted) !important; }
-#sp-widget-root .sp-canvas-wrap {
-  background: var(--sp-chart) !important;
-  border: var(--sp-border) !important;
-  border-radius: 8px !important;
-  padding: 6px !important;
+#sp-widget-root .sp-card-title { font-size: 13px !important; font-weight: 600 !important; color: var(--sp-text) !important; }
+#sp-widget-root .sp-card-meta {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  font-size: 11px !important;
+  color: var(--sp-subtle) !important;
 }
-#sp-widget-root canvas { width: 100% !important; height: 155px !important; display: block !important; cursor: crosshair !important; }
+#sp-widget-root .sp-canvas-wrap {
+  padding: 10px 14px !important;
+  background: var(--sp-chart) !important;
+}
+#sp-widget-root canvas { width: 100% !important; height: 170px !important; display: block !important; cursor: crosshair !important; }
 #sp-widget-root .sp-card-legend {
+  padding: 8px 14px !important;
+  border-top: 1px solid var(--sp-border-soft) !important;
+  background: var(--sp-surface) !important;
   display: flex !important;
   flex-wrap: wrap !important;
-  gap: 10px !important;
+  gap: 14px !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
   font-size: 11px !important;
-  color: var(--sp-muted) !important;
+  color: var(--sp-subtle) !important;
   font-variant-numeric: tabular-nums !important;
 }
-#sp-widget-root .sp-card-legend b { color: var(--sp-text) !important; }
+#sp-widget-root .sp-card-legend b { color: var(--sp-text) !important; font-weight: 600 !important; }
 
 #sp-widget-root .sp-tip {
   display: none; position: fixed; z-index: 100010; pointer-events: none;
-  background: rgba(15, 23, 42, 0.96); color: #f8fafc; border: 1px solid #475569;
-  border-radius: 8px; padding: 7px 10px; font-size: 11px; line-height: 1.5;
+  background: #09090b; color: #fafafa; border: 1px solid #27272a;
+  border-radius: 5px; padding: 7px 10px; font-size: 11px; line-height: 1.5;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  font-variant-numeric: tabular-nums;
 }
 #sp-widget-root .sp-ft {
-  padding: 10px 16px !important;
-  border-top: var(--sp-border) !important;
+  height: 44px !important;
+  padding: 0 16px !important;
+  background: var(--sp-bg) !important;
+  border-top: 1px solid var(--sp-border) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
@@ -213,42 +294,43 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   color: var(--sp-muted) !important;
   text-decoration: none !important;
   padding: 4px 8px !important;
-  border-radius: 8px !important;
-  transition: color 0.15s, background 0.15s !important;
+  border-radius: 4px !important;
+  font-weight: 500 !important;
 }
-#sp-widget-root .sp-gh:hover { color: var(--sp-text) !important; background: var(--sp-card) !important; }
+#sp-widget-root .sp-gh:hover { color: var(--sp-text) !important; background: var(--sp-surface-2) !important; }
 #sp-widget-root .sp-full-btn {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 4px !important;
-  padding: 5px 12px !important;
-  border-radius: 8px !important;
-  background: rgba(56, 189, 248, 0.15) !important;
-  border: 1px solid rgba(56, 189, 248, 0.4) !important;
-  color: var(--sp-accent) !important;
+  gap: 5px !important;
+  height: 28px !important;
+  padding: 0 12px !important;
+  border-radius: 5px !important;
+  background: var(--sp-btn-bg) !important;
+  border: 1px solid var(--sp-btn-bg) !important;
+  color: var(--sp-btn-fg) !important;
   font-size: 12px !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   text-decoration: none !important;
   cursor: pointer !important;
 }
-#sp-widget-root .sp-full-btn:hover { background: rgba(56, 189, 248, 0.25) !important; }
+#sp-widget-root .sp-full-btn:hover { opacity: 0.88 !important; }
 
 /* 后台设置弹窗内嵌管理卡片 */
 .sp-admin-inline-card {
-  margin: 12px 0; padding: 12px; border-radius: 10px;
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  background: rgba(15, 23, 42, 0.06);
+  margin: 12px 0; padding: 12px; border-radius: 5px;
+  border: 1px solid rgba(113, 113, 122, 0.35);
+  background: rgba(113, 113, 122, 0.06);
   font-size: 12px;
 }
 .sp-admin-inline-card input, .sp-admin-inline-card select {
-  padding: 5px 8px; border-radius: 6px; border: 1px solid rgba(148,163,184,0.35);
+  padding: 5px 8px; border-radius: 4px; border: 1px solid rgba(113, 113, 122, 0.35);
   background: transparent; color: inherit; font-size: 12px;
 }
 .sp-admin-inline-btn {
-  padding: 5px 10px; border-radius: 6px; border: 1px solid #0284c7;
-  background: #0284c7; color: #fff; font-size: 12px; cursor: pointer; text-decoration: none;
+  padding: 5px 10px; border-radius: 4px; border: 1px solid #18181b;
+  background: #18181b; color: #fff; font-size: 12px; cursor: pointer; text-decoration: none;
 }
-.sp-admin-inline-btn.ghost { background: transparent; color: inherit; border-color: rgba(148,163,184,0.45); }
+.sp-admin-inline-btn.ghost { background: transparent; color: inherit; border-color: rgba(113, 113, 122, 0.45); }
 </style>
 <script>
 (function () {
@@ -257,8 +339,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   if (location.pathname.indexOf("/api/plugin/smokeping/") !== -1 || location.pathname.indexOf("/api/admin/plugin/smokeping/") !== -1) return;
 
   var GH_URL = "${GITHUB_REPO_URL}";
-  var POS_KEY = "sp_fab_pos_v1";
-  var summaryData = null;
+  var POS_KEY = "sp_fab_pos_v2";
   var curRange = "30h";
   var isOpen = false;
 
@@ -267,17 +348,31 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   }
 
   function isLightMode() {
-    return (document.documentElement.dataset.appearance || "") === "light";
+    var html = document.documentElement;
+    var app = html.dataset.appearance || "";
+    if (app === "light") return true;
+    if (app === "dark") return false;
+    if (html.classList.contains("dark")) return false;
+    if (html.classList.contains("light")) return true;
+    try {
+      var bg = getComputedStyle(document.body).backgroundColor;
+      var m = bg && bg.match(/\\d+/g);
+      if (m && m.length >= 3) {
+        var lum = (Number(m[0]) * 299 + Number(m[1]) * 587 + Number(m[2]) * 114) / 1000;
+        return lum > 140;
+      }
+    } catch (e) {}
+    return true;
   }
 
   function lossColor(p) {
-    if (p <= 0.01) return "#22c55e";
-    if (p <= 5.5) return "#38bdf8";
-    if (p <= 10.5) return "#3b82f6";
-    if (p <= 15.5) return "#a855f7";
-    if (p <= 45.5) return "#f97316";
-    if (p < 99.5) return "#ef4444";
-    return "#dc2626";
+    if (p <= 0.01) return "#16a34a";
+    if (p <= 5.5) return "#0284c7";
+    if (p <= 10.5) return "#2563eb";
+    if (p <= 15.5) return "#9333ea";
+    if (p <= 45.5) return "#ea580c";
+    if (p < 99.5) return "#dc2626";
+    return "#991b1b";
   }
 
   function esc(s) {
@@ -308,9 +403,9 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
     for (var tries = 0; tries < 8; tries++) {
       var hit = false;
       for (var i = 0; i < others.length; i++) {
-        if (Math.abs(l - others[i].left) < 54 && Math.abs(t - others[i].top) < 54) {
+        if (Math.abs(l - others[i].left) < 52 && Math.abs(t - others[i].top) < 52) {
           hit = true;
-          t -= 60;
+          t -= 56;
           if (t < 20) t = others[i].bottom + 12;
           break;
         }
@@ -318,8 +413,8 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       if (!hit) break;
     }
     return {
-      left: Math.max(12, Math.min(w - 60, l)),
-      top: Math.max(12, Math.min(h - 60, t)),
+      left: Math.max(12, Math.min(w - 56, l)),
+      top: Math.max(12, Math.min(h - 56, t)),
     };
   }
 
@@ -333,40 +428,41 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       root = document.createElement("div");
       root.id = "sp-widget-root";
       root.innerHTML =
-        '<button type="button" class="sp-fab" id="spFabBtn" data-km-fab="true" data-km-fab-id="smokeping-widget" title="SmokePing 烟雾延迟监控（点击打开浮窗）">' +
-          '<svg width="24" height="24" viewBox="0 0 64 64" fill="none">' +
-            '<path d="M8 42 C16 26, 24 44, 32 30 C40 16, 48 38, 56 26" stroke="currentColor" stroke-opacity="0.32" stroke-width="14" stroke-linecap="round"/>' +
-            '<path d="M8 42 C16 26, 24 44, 32 30 C40 16, 48 38, 56 26" stroke="#22c55e" stroke-width="3.2" stroke-linecap="round"/>' +
-            '<circle cx="32" cy="30" r="3.5" fill="#38bdf8"/>' +
+        '<div class="sp-scrim" id="spScrim"></div>' +
+        '<button type="button" class="sp-fab" id="spFabBtn" data-km-fab="true" data-km-fab-id="smokeping-widget" title="SmokePing 延迟与抖动监控">' +
+          '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M2 12h3l2.5-6 4 12 3-8 2.5 2H22"/>' +
           '</svg>' +
           '<span class="sp-fab-dot" id="spFabDot"></span>' +
         '</button>' +
         '<div class="sp-panel" id="spPanel">' +
           '<div class="sp-hd">' +
             '<div class="sp-hd-l">' +
-              '<svg width="18" height="18" viewBox="0 0 64 64" fill="none"><path d="M8 42 C16 26, 24 44, 32 30 C40 16, 48 38, 56 26" stroke="#38bdf8" stroke-opacity="0.38" stroke-width="14" stroke-linecap="round"/><path d="M8 42 C16 26, 24 44, 32 30 C40 16, 48 38, 56 26" stroke="#22c55e" stroke-width="4" stroke-linecap="round"/></svg>' +
-              '<span>SmokePing 延迟与抖动监控</span>' +
+              '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l2.5-6 4 12 3-8 2.5 2H22"/></svg>' +
+              '<span>SmokePing 延迟与抖动</span>' +
             '</div>' +
             '<div class="sp-hd-r">' +
-              '<button type="button" class="sp-btn" data-range="3h">3h</button>' +
-              '<button type="button" class="sp-btn active" data-range="30h">30h</button>' +
-              '<button type="button" class="sp-btn" data-range="10d">10d</button>' +
-              '<button type="button" class="sp-btn" data-range="400d">400d</button>' +
-              '<button type="button" class="sp-btn" id="spRefreshBtn">刷新</button>' +
-              '<button type="button" class="sp-btn" id="spCloseBtn">✕</button>' +
+              '<div class="sp-seg">' +
+                '<button type="button" class="sp-seg-btn" data-range="3h">3h</button>' +
+                '<button type="button" class="sp-seg-btn active" data-range="30h">30h</button>' +
+                '<button type="button" class="sp-seg-btn" data-range="10d">10d</button>' +
+                '<button type="button" class="sp-seg-btn" data-range="400d">400d</button>' +
+              '</div>' +
+              '<button type="button" class="sp-icon-btn" id="spRefreshBtn">刷新</button>' +
+              '<button type="button" class="sp-icon-btn" id="spCloseBtn">✕</button>' +
             '</div>' +
           '</div>' +
           '<div class="sp-body">' +
             '<div class="sp-kpis">' +
               '<div class="sp-kpi"><div class="sp-kpi-l">探测靶点</div><div class="sp-kpi-v" id="spKpiTargets">-</div></div>' +
-              '<div class="sp-kpi"><div class="sp-kpi-l">全局最新延迟</div><div class="sp-kpi-v" id="spKpiMed">-</div></div>' +
-              '<div class="sp-kpi"><div class="sp-kpi-l">异常丢包</div><div class="sp-kpi-v" id="spKpiLoss">-</div></div>' +
+              '<div class="sp-kpi"><div class="sp-kpi-l">最新中位延迟</div><div class="sp-kpi-v" id="spKpiMed">-</div></div>' +
+              '<div class="sp-kpi"><div class="sp-kpi-l">链路状态</div><div class="sp-kpi-v" id="spKpiLoss">-</div></div>' +
             '</div>' +
             '<div id="spCardsList" style="display:flex;flex-direction:column;gap:10px;">加载图表中...</div>' +
           '</div>' +
           '<div class="sp-ft">' +
             '<a class="sp-gh" href="' + GH_URL + '" target="_blank" rel="noopener" title="访问 GitHub 仓库">' +
-              '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>' +
+              '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>' +
               '<span>GitHub</span>' +
             '</a>' +
             '<a class="sp-full-btn" href="/api/plugin/smokeping/public.html" target="_blank" rel="noopener">完整图表 ↗</a>' +
@@ -386,8 +482,8 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   function placeFab() {
     var fab = document.getElementById("spFabBtn");
     if (!fab) return;
-    var wantL = window.innerWidth - 72;
-    var wantT = window.innerHeight - 132;
+    var wantL = window.innerWidth - 68;
+    var wantT = window.innerHeight - 128;
     try {
       var saved = JSON.parse(localStorage.getItem(POS_KEY) || "null");
       if (saved && typeof saved.left === "number" && typeof saved.top === "number") {
@@ -400,27 +496,10 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
     fab.style.setProperty("top", pos.top + "px", "important");
   }
 
-  function positionPanel() {
-    var fab = document.getElementById("spFabBtn");
-    var panel = document.getElementById("spPanel");
-    if (!fab || !panel) return;
-    var r = fab.getBoundingClientRect();
-    var w = Math.min(580, window.innerWidth - 24);
-    panel.style.setProperty("width", w + "px", "important");
-    var left = Math.max(12, Math.min(window.innerWidth - w - 12, r.left - w + 48));
-    panel.style.setProperty("left", left + "px", "important");
-    if (r.top > window.innerHeight / 2) {
-      panel.style.setProperty("bottom", Math.max(12, window.innerHeight - r.top + 10) + "px", "important");
-      panel.style.setProperty("top", "auto", "important");
-    } else {
-      panel.style.setProperty("top", Math.max(12, r.bottom + 10) + "px", "important");
-      panel.style.setProperty("bottom", "auto", "important");
-    }
-  }
-
   function bindEvents() {
     var fab = document.getElementById("spFabBtn");
     var panel = document.getElementById("spPanel");
+    var scrim = document.getElementById("spScrim");
     var closeBtn = document.getElementById("spCloseBtn");
     var dragging = false, sx = 0, sy = 0, ol = 0, ot = 0;
 
@@ -435,11 +514,10 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       var dx = e.clientX - sx, dy = e.clientY - sy;
       if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
         dragging = true;
-        var nl = Math.max(12, Math.min(window.innerWidth - 60, ol + dx));
-        var nt = Math.max(12, Math.min(window.innerHeight - 60, ot + dy));
+        var nl = Math.max(12, Math.min(window.innerWidth - 56, ol + dx));
+        var nt = Math.max(12, Math.min(window.innerHeight - 56, ot + dy));
         fab.style.setProperty("left", nl + "px", "important");
         fab.style.setProperty("top", nt + "px", "important");
-        if (isOpen) positionPanel();
       }
     };
     fab.onpointerup = function (e) {
@@ -448,13 +526,13 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       if (dragging) {
         var rc = fab.getBoundingClientRect();
         try { localStorage.setItem(POS_KEY, JSON.stringify({ left: rc.left, top: rc.top })); } catch (err) {}
-        if (isOpen) positionPanel();
       } else {
         togglePanel();
       }
     };
 
     closeBtn.onclick = function () { closePanel(); };
+    scrim.onclick = function () { closePanel(); };
     document.getElementById("spRefreshBtn").onclick = function () { loadAllCharts(); };
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && isOpen) closePanel(); });
 
@@ -470,14 +548,17 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   function openPanel() {
     isOpen = true;
     try { window.dispatchEvent(new CustomEvent("km:floating-card-open", { detail: { sourceId: "smokeping-widget" } })); } catch (e) {}
-    positionPanel();
+    var s = document.getElementById("spScrim");
     var p = document.getElementById("spPanel");
+    if (s) s.classList.add("sp-open");
     if (p) p.classList.add("sp-open");
     loadAllCharts();
   }
   function closePanel() {
     isOpen = false;
+    var s = document.getElementById("spScrim");
     var p = document.getElementById("spPanel");
+    if (s) s.classList.remove("sp-open");
     if (p) p.classList.remove("sp-open");
     var tip = document.getElementById("spTip");
     if (tip) tip.style.display = "none";
@@ -493,7 +574,6 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       var r = await fetch("/api/plugin/smokeping/summary", { cache: "no-store" });
       var j = await r.json();
       if (!j || !j.ok) return;
-      summaryData = j;
       var targets = j.targets || [];
       var dot = document.getElementById("spFabDot");
       var hasAlert = targets.some(function (t) {
@@ -510,7 +590,6 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       var r = await fetch("/api/plugin/smokeping/summary", { cache: "no-store" });
       var j = await r.json();
       if (!j || !j.ok) return;
-      summaryData = j;
       var targets = j.targets || [];
 
       var pairs = [];
@@ -529,10 +608,10 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
 
       document.getElementById("spKpiTargets").textContent = targets.length + " 目标 / " + pairs.length + " 链路";
       document.getElementById("spKpiMed").textContent = latestMeds.length ? (Math.min.apply(null, latestMeds).toFixed(1) + "~" + Math.max.apply(null, latestMeds).toFixed(1) + " ms") : "-";
-      document.getElementById("spKpiLoss").textContent = alertPairs > 0 ? (alertPairs + " 条高丢包") : "全链路正常";
+      document.getElementById("spKpiLoss").textContent = alertPairs > 0 ? (alertPairs + " 条高丢包") : "正常";
 
       if (!pairs.length) {
-        listEl.innerHTML = '<div style="text-align:center;padding:24px;color:var(--sp-muted);font-size:12px;">暂无监控靶点，请登录后台插件配置中添加探测目标。</div>';
+        listEl.innerHTML = '<div style="text-align:center;padding:28px;border:1px dashed var(--sp-border);border-radius:5px;color:var(--sp-muted);font-size:12px;background:var(--sp-bg);">暂无监控靶点，请登录后台插件配置中添加探测目标。</div>';
         return;
       }
 
@@ -558,11 +637,11 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
           var lgEl = document.getElementById("spLg_" + idx);
           if (lgEl) {
             lgEl.innerHTML =
-              '<span>最新 <b>' + (lg.median_now ?? "-") + 'ms</b></span>' +
-              '<span>均值 <b>' + (lg.median_avg ?? "-") + 'ms</b></span>' +
-              '<span>范围 <b>' + (lg.median_min ?? "-") + '~' + (lg.median_max ?? "-") + 'ms</b></span>' +
+              '<span>最新 <b>' + (lg.median_now ?? "-") + ' ms</b></span>' +
+              '<span>均值 <b>' + (lg.median_avg ?? "-") + ' ms</b></span>' +
+              '<span>范围 <b>' + (lg.median_min ?? "-") + '~' + (lg.median_max ?? "-") + ' ms</b></span>' +
               '<span>丢包 <b>' + (lg.loss_avg !== null && lg.loss_avg !== undefined ? lg.loss_avg.toFixed(2) + "%" : "-") + '</b></span>' +
-              '<span>σ <b>' + (lg.stddev_avg !== null && lg.stddev_avg !== undefined ? lg.stddev_avg.toFixed(2) + "ms" : "-") + '</b></span>';
+              '<span>σ <b>' + (lg.stddev_avg !== null && lg.stddev_avg !== undefined ? lg.stddev_avg.toFixed(2) + " ms" : "-") + '</b></span>';
           }
           var cv = document.getElementById("spCv_" + idx);
           if (cv) {
@@ -578,7 +657,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
     var dpr = window.devicePixelRatio || 1;
     var rc = cv.getBoundingClientRect();
     var W = Math.max(260, Math.floor(rc.width));
-    var H = 155;
+    var H = 170;
     cv.width = W * dpr; cv.height = H * dpr;
     var ctx = cv.getContext("2d");
     ctx.scale(dpr, dpr);
@@ -591,15 +670,19 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
     var mutedC = cs.getPropertyValue("--sp-muted").trim();
     var smokeRgb = cs.getPropertyValue("--sp-smoke").trim();
 
-    var padL = 42, padR = 10, padT = 10, padB = 20;
+    var padL = 44, padR = 10, padT = 10, padB = 20;
     var plotW = W - padL - padR, plotH = H - padT - padB;
     var winSec = rd.window_sec || 108000;
     var endTs = serverTime || Math.floor(Date.now() / 1000);
     var startTs = endTs - winSec;
 
     if (!buckets || !buckets.length) {
-      ctx.fillStyle = mutedC; ctx.font = "12px sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("暂无采样数据，等待节点上报...", padL + plotW / 2, padT + plotH / 2);
+      ctx.strokeStyle = gridC;
+      ctx.strokeRect(Math.round(padL) + 0.5, Math.round(padT) + 0.5, Math.round(plotW), Math.round(plotH));
+      ctx.fillStyle = mutedC;
+      ctx.font = "500 12px Inter, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("暂无采样数据，等待节点上报", Math.round(padL + plotW / 2), Math.round(padT + plotH / 2 + 4));
       cv._spMeta = null;
       return;
     }
@@ -616,18 +699,18 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
     var xOf = function (ts) { return padL + ((ts - startTs) / Math.max(1, winSec)) * plotW; };
     var yOf = function (v) { return padT + plotH - (Math.min(yMax, Math.max(0, v)) / yMax) * plotH; };
 
-    ctx.strokeStyle = gridC; ctx.fillStyle = mutedC; ctx.font = "10px monospace"; ctx.textAlign = "right";
+    ctx.strokeStyle = gridC; ctx.fillStyle = mutedC; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "right";
     for (var g = 0; g <= 3; g++) {
       var val = (yMax * g) / 3, y = Math.round(yOf(val)) + 0.5;
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-      ctx.fillText(Math.round(val) + "ms", padL - 4, y + 3);
+      ctx.fillText(Math.round(val) + "ms", padL - 5, y + 3);
     }
 
     var stepPx = Math.max(2, ((rd.step_sec || 300) / winSec) * plotW);
     for (var s = 0; s < buckets.length; s++) {
       var bk = buckets[s], x = xOf(bk.ts);
       if (bk.loss_pct >= 99.5) {
-        ctx.fillStyle = "rgba(220,38,38,0.22)";
+        ctx.fillStyle = "rgba(220,38,38,0.18)";
         ctx.fillRect(x - stepPx / 2, padT, stepPx, plotH);
       }
       ctx.fillStyle = lossColor(bk.loss_pct);
@@ -636,7 +719,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
 
     var maxGap = Math.max(180, (rd.step_sec || 300) * 3.5);
     for (var band = 0; band < 10; band++) {
-      ctx.fillStyle = "rgba(" + smokeRgb + "," + (0.055 + (band / 10) * 0.045).toFixed(3) + ")";
+      ctx.fillStyle = "rgba(" + smokeRgb + "," + (0.045 + (band / 10) * 0.04).toFixed(3) + ")";
       var run = [];
       var flush = function () {
         if (!run.length) return;
@@ -696,7 +779,6 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
     cv.onmouseleave = function () { tip.style.display = "none"; };
   }
 
-  // 在后台「插件配置弹窗」内自动注入靶点与监控源直管卡片
   function mountAdminDialogHelper() {
     if (!isAdminPath()) return;
     var dialogs = document.querySelectorAll("[role='dialog']");
@@ -711,7 +793,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       wrap.className = "sp-admin-inline-card";
       wrap.innerHTML =
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
-          '<b>🎯 监控源节点与探测目标管理</b>' +
+          '<b>监控源节点与探测目标管理</b>' +
           '<div style="display:flex;gap:6px;">' +
             '<a class="sp-admin-inline-btn ghost" href="/api/admin/plugin/smokeping/admin.html" target="_blank" rel="noopener">完整管理页 ↗</a>' +
             '<a class="sp-admin-inline-btn ghost" href="/api/plugin/smokeping/public.html" target="_blank" rel="noopener">查看烟雾图 ↗</a>' +
@@ -744,15 +826,15 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       var listEl = wrap.querySelector("#spInlineList");
       var nodesEl = wrap.querySelector("#spInNodes");
       nodesEl.innerHTML = (j.nodes || []).map(function (n) {
-        return '<label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 7px;border:1px solid rgba(148,163,184,0.35);border-radius:999px;cursor:pointer;"><input type="checkbox" value="' + esc(n.uuid) + '"/>' + esc((n.region || "") + " " + n.name) + '</label>';
+        return '<label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 7px;border:1px solid rgba(113,113,122,0.35);border-radius:4px;cursor:pointer;"><input type="checkbox" value="' + esc(n.uuid) + '"/>' + esc((n.region || "") + " " + n.name) + '</label>';
       }).join("");
       if (!(j.targets || []).length) {
         listEl.innerHTML = '<div style="opacity:0.7;">当前暂无探测靶点，下方可直接新增。</div>';
       } else {
         listEl.innerHTML = (j.targets || []).map(function (t) {
-          return '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px dashed rgba(148,163,184,0.25);">' +
+          return '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px dashed rgba(113,113,122,0.25);">' +
             '<span><b>' + esc(t.name) + '</b> (' + esc(t.probe_type.toUpperCase()) + ' · ' + esc(t.host) + ')</span>' +
-            '<button type="button" data-del="' + esc(t.id) + '" style="border:none;background:none;color:#ef4444;cursor:pointer;font-size:11px;">删除</button>' +
+            '<button type="button" data-del="' + esc(t.id) + '" style="border:none;background:none;color:#dc2626;cursor:pointer;font-size:11px;">删除</button>' +
           '</div>';
         }).join("");
         listEl.querySelectorAll("[data-del]").forEach(function (btn) {
