@@ -18,10 +18,12 @@
  *   - plugin:smokeping:series
  */
 
-import { definePlugin, jsonResponse, server } from "@komari-monitor/plugin-sdk";
-import type { Client, PluginRequest, PluginResponse } from "@komari-monitor/plugin-sdk";
+import { definePlugin, jsonResponse, server, textResponse } from "@komari-monitor/plugin-sdk";
+import type { Client, PluginRequest } from "@komari-monitor/plugin-sdk";
 import { buildBucketFromRtts, computeRangeLegend } from "./stats";
 import { RRA_CONFIG, RangeKey, SmokeStore, SmokeTarget } from "./store";
+import { renderSmokeSvg } from "./svg";
+import { SMOKEPING_WIDGET_HTML } from "./widget";
 
 declare const require: (name: string) => any;
 const path = require("path");
@@ -160,29 +162,6 @@ function normalizeRange(raw?: string): RangeKey {
   return "3h";
 }
 
-const NAV_INJECT_SCRIPT = `<script>
-(function () {
-  if (window.__komariSmokePingNavInjected) return;
-  window.__komariSmokePingNavInjected = true;
-  if (location.pathname.indexOf('/api/') !== -1) return;
-  function mount() {
-    if (document.getElementById('sp-floating-entry')) return;
-    var a = document.createElement('a');
-    a.id = 'sp-floating-entry';
-    a.href = '/api/plugin/smokeping/ui';
-    a.target = '_blank';
-    a.rel = 'noopener';
-    a.textContent = 'SmokePing 烟雾图';
-    a.style.cssText = 'position:fixed;left:18px;bottom:18px;z-index:9999;padding:7px 13px;border-radius:999px;background:rgba(15,23,42,0.88);color:#e2e8f0;font-size:12px;font-weight:600;text-decoration:none;border:1px solid rgba(56,189,248,0.45);box-shadow:0 4px 14px rgba(0,0,0,0.25);backdrop-filter:blur(6px);';
-    a.onmouseenter = function(){ a.style.borderColor = '#38bdf8'; a.style.color = '#fff'; };
-    a.onmouseleave = function(){ a.style.borderColor = 'rgba(56,189,248,0.45)'; a.style.color = '#e2e8f0'; };
-    document.body && document.body.appendChild(a);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
-  else mount();
-})();
-</script>`;
-
 definePlugin({
   async load() {
     console.log("[smokeping] 插件加载，存储目录:", typeof __storageDir__ !== "undefined" ? __storageDir__ : "local");
@@ -200,7 +179,43 @@ definePlugin({
 
     // 2. 健康检查
     server.route("GET", "/api/plugin/smokeping/health", (_req, res) => {
-      jsonResponse(res, { ok: true, plugin: "smokeping", version: "0.1.1", time: Math.floor(Date.now() / 1000) });
+      jsonResponse(res, { ok: true, plugin: "smokeping", version: "0.2.0", time: Math.floor(Date.now() / 1000) });
+    });
+
+    // 2.5 直接渲染 SVG 图片（可直接用于 <img> 标签或下载）
+    server.route("GET", "/api/plugin/smokeping/chart.svg", async (req, res) => {
+      if (!(await isPublicAllowed(req))) {
+        return jsonResponse(res, { ok: false, error: "forbidden" }, 403);
+      }
+      const targetId = String(req.query.target_id || "").trim();
+      const nodeUuid = String(req.query.node_uuid || "").trim();
+      const range = normalizeRange(String(req.query.range || "30h"));
+      const theme = req.query.theme === "light" ? "light" : "dark";
+      const s = getStore();
+      const target = targetId ? s.getTargetById(targetId) : s.getTargets()[0];
+      if (!target) {
+        return textResponse(res, "target not found", 404);
+      }
+      const nodesMap = await fetchNodesMap();
+      const resolvedNode = nodeUuid || target.node_uuids[0] || Object.keys(nodesMap)[0] || "";
+      if (!resolvedNode) {
+        return textResponse(res, "node not found", 404);
+      }
+      const nowSec = Math.floor(Date.now() / 1000);
+      const buckets = s.queryRange(target.id, resolvedNode, range, nowSec);
+      const cfg = RRA_CONFIG[range];
+      const svg = renderSmokeSvg({
+        target,
+        nodeName: nodesMap[resolvedNode]?.name || resolvedNode.slice(0, 8),
+        range,
+        stepSec: cfg.stepSec,
+        windowSec: cfg.windowSec,
+        nowSec,
+        buckets,
+        theme,
+      });
+      res.setHeader("Cache-Control", "no-store");
+      return textResponse(res, svg, 200, "image/svg+xml; charset=utf-8");
     });
 
     // 3. Agent 拉取自己待执行的 SmokePing 靶点列表
@@ -344,6 +359,9 @@ definePlugin({
       if (body.pings === undefined && cfg.default_pings) {
         body.pings = Number(cfg.default_pings);
       }
+      if ((!Array.isArray(body.node_uuids) || body.node_uuids.length === 0) && Array.isArray(cfg.default_nodes) && cfg.default_nodes.length > 0) {
+        body.node_uuids = cfg.default_nodes.map(String);
+      }
       const saved = getStore().upsertTarget(body);
       jsonResponse(res, { ok: true, target: saved });
     });
@@ -408,14 +426,14 @@ definePlugin({
       // 保持调度保活，可扩展周期性健康巡检
     });
 
-    // 13. 可选主站浮动入口注入
+    // 13. 注入现代化悬浮 GUI 小组件（前台展示）+ 后台设置弹窗内嵌管理
     try {
       const cfg = await server.getConfig<Record<string, unknown>>();
       if (cfg.inject_nav !== false) {
-        server.injectHTML("", NAV_INJECT_SCRIPT);
+        server.injectHTML("", SMOKEPING_WIDGET_HTML);
       }
     } catch {
-      server.injectHTML("", NAV_INJECT_SCRIPT);
+      server.injectHTML("", SMOKEPING_WIDGET_HTML);
     }
   },
 

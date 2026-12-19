@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { buildBucketFromRtts, computeRangeLegend, mergeBuckets } from "../src/stats.ts";
 import { SmokeStore } from "../src/store.ts";
+import { renderSmokeSvg } from "../src/svg.ts";
 
 // 1. 统计数学单测：20 包样本 + 丢包 + 21 阶分位数
 {
@@ -80,6 +81,17 @@ import { SmokeStore } from "../src/store.ts";
     assert.equal(legend.points, 120);
     assert.equal(legend.loss_avg, 0);
     assert.ok(legend.median_avg !== null && legend.median_avg > 67);
+
+    const svg = renderSmokeSvg({
+      target: t,
+      nodeName: "Router-QWRT",
+      range: "3h",
+      stepSec: 60,
+      windowSec: 10800,
+      nowSec: nowMin,
+      buckets: q3h,
+    });
+    assert.ok(svg.startsWith("<svg") && svg.includes("github.com/luodaoyi/komari-plugin-smokeping") && svg.includes("<polygon"));
 
     assert.equal(store2.deleteTarget(t.id, true), true);
     assert.equal(store2.getTargets().length, 0);
