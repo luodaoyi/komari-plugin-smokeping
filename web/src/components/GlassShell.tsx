@@ -65,7 +65,8 @@ export function SurfaceShell({
             bendCurve: 10,
             dispersion: 0.35,
             light: 0.32,
-            cursorLight: true,
+            cursorLight: false,
+            mirror: 0,
             saturation: 1.75,
           }}
           className={`pointer-events-none !absolute inset-0 rounded-2xl ${
@@ -263,7 +264,7 @@ export function RangeSelector<T extends string>({
         onValueChange={onChange}
         options={options}
         highlightClassName="bg-white/75 dark:bg-white/22 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
-        className="shrink-0 !bg-white/22 dark:!bg-white/[0.08] border border-white/55 dark:border-white/15 backdrop-blur-sm"
+        className="shrink-0 !bg-white/22 dark:!bg-white/[0.08] border border-white/55 dark:border-white/15"
       />
     );
   }

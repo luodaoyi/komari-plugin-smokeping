@@ -363,22 +363,25 @@ function AdminSmokePingPage() {
         {/* 已有靶点表格 */}
         <SurfaceShell uiStyle={defaultStyle} isLight={isLight} clearBackdrop={false} className="p-4">
           <h2 className="text-sm font-semibold m-0 mb-3">已配置探测靶点（{targets.length}）</h2>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto overflow-y-hidden lg:overflow-visible pb-1">
             <table className="w-full border-collapse text-xs">
               <thead>
                 <tr className="border-b border-white/40 dark:border-white/[0.12] text-left text-[var(--sp-muted)]">
-                  <th className="py-2 pr-3">别名</th>
-                  <th className="py-2 pr-3">目标（仅后台）</th>
-                  <th className="py-2 pr-3">协议/频率</th>
-                  <th className="py-2 pr-3">节点数</th>
-                  <th className="py-2 text-right">操作</th>
+                  <th className="py-2 pr-3 whitespace-nowrap">别名</th>
+                  <th className="py-2 pr-3 whitespace-nowrap">目标（仅后台）</th>
+                  <th className="py-2 pr-3 whitespace-nowrap">协议/频率</th>
+                  <th className="py-2 pr-3 whitespace-nowrap">节点数</th>
+                  <th className="py-2 text-right whitespace-nowrap">操作</th>
                 </tr>
               </thead>
               <tbody>
                 {targets.map((t) => (
                   <tr key={t.id} className="border-b border-white/25 dark:border-white/[0.08]">
-                    <td className="py-2.5 pr-3 font-medium">{t.name}</td>
-                    <td className="py-2.5 pr-3 font-mono text-[11px] text-[var(--sp-muted)]">
+                    <td className="py-2.5 pr-3 font-medium whitespace-nowrap">{t.name}</td>
+                    <td
+                      className="py-2.5 pr-3 font-mono text-[11px] text-[var(--sp-muted)] max-w-[260px] truncate"
+                      title={t.resolved_host || t.host || "-"}
+                    >
                       {t.resolved_host || t.host || "-"}
                     </td>
                     <td className="py-2.5 pr-3 font-mono text-[11px]">

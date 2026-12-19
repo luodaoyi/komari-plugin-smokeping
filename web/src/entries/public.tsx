@@ -126,9 +126,15 @@ function PublicSmokePingPage() {
       setSeries(null);
       return;
     }
-    fetchSeries(selectedTargetId, selectedNodeUuid, "all")
-      .then(setSeries)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "加载曲线失败"));
+    const fetchNow = () =>
+      fetchSeries(selectedTargetId, selectedNodeUuid, "all")
+        .then(setSeries)
+        .catch((e: unknown) => setError(e instanceof Error ? e.message : "加载曲线失败"));
+    fetchNow();
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible") fetchNow();
+    }, 5000);
+    return () => window.clearInterval(id);
   }, [selectedTargetId, selectedNodeUuid]);
 
   const currentTarget = targets.find((t) => t.id === selectedTargetId);

@@ -48,6 +48,15 @@ const THEME_CHOICES: Array<{ value: ThemeMode; label: string }> = [
   { value: "dark", label: "暗色" },
 ];
 
+type RefreshSec = "0" | "3" | "5" | "15";
+const REFRESH_KEY = "sp_auto_refresh_sec";
+const REFRESH_CHOICES: Array<{ value: RefreshSec; label: string }> = [
+  { value: "3", label: "3s" },
+  { value: "5", label: "5s" },
+  { value: "15", label: "15s" },
+  { value: "0", label: "关" },
+];
+
 function ChevronIcon({ dir }: { dir: "left" | "right" }) {
   return (
     <svg
@@ -98,7 +107,16 @@ export function FloatingDrawer({
   const [seriesMap, setSeriesMap] = useState<Record<string, SeriesResponse>>({});
   const [kpis, setKpis] = useState({ targets: "-", med: "-", loss: "-" });
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
+  const [refreshSec, setRefreshSec] = useState<RefreshSec>(() => {
+    try {
+      const v = localStorage.getItem(REFRESH_KEY);
+      return v === "0" || v === "3" || v === "5" || v === "15" ? v : "5";
+    } catch {
+      return "5";
+    }
+  });
   const classicMenuRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   const isOpen = viewMode !== "closed";
   const isWide = viewMode === "wide";
@@ -130,9 +148,11 @@ export function FloatingDrawer({
     };
   }, []);
 
-  const loadCharts = useCallback(async () => {
-    setLoading(true);
-    setErrorMsg(null);
+  const loadCharts = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setErrorMsg(null);
+    }
     try {
       const sm = await fetchSummary();
       const targets = sm.targets || [];
@@ -176,15 +196,52 @@ export function FloatingDrawer({
       for (const [k, v] of entries) nextMap[k] = v;
       setSeriesMap(nextMap);
     } catch (e: unknown) {
-      setErrorMsg(e instanceof Error ? e.message : "请求异常");
+      if (!silent) setErrorMsg(e instanceof Error ? e.message : "请求异常");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [isWide, range]);
 
   useEffect(() => {
-    if (isOpen) loadCharts();
+    if (isOpen) loadCharts(false);
   }, [isOpen, loadCharts]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(REFRESH_KEY, refreshSec);
+    } catch {
+      // ignore
+    }
+  }, [refreshSec]);
+
+  useEffect(() => {
+    const sec = Number(refreshSec);
+    if (!isOpen || !sec) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible") loadCharts(true);
+    }, sec * 1000);
+    return () => window.clearInterval(id);
+  }, [isOpen, refreshSec, loadCharts]);
+
+  useEffect(() => {
+    const el = panelRef.current;
+    if (!isOpen || !el) return;
+    const onWheel = (ev: WheelEvent) => {
+      const target = ev.target as Element | null;
+      const sc = target?.closest?.(".sp-scroll") as HTMLElement | null;
+      if (!sc) {
+        ev.preventDefault();
+        return;
+      }
+      const canUp = ev.deltaY < 0 && sc.scrollTop > 0;
+      const canDown = ev.deltaY > 0 && sc.scrollTop + sc.clientHeight < sc.scrollHeight - 1;
+      if (!canUp && !canDown) {
+        ev.preventDefault();
+      }
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [isOpen]);
 
   const panelWidth = useMemo(
     () => (isWide ? "min(1060px, calc(100vw - 56px))" : "min(472px, calc(100vw - 56px))"),
@@ -213,6 +270,16 @@ export function FloatingDrawer({
           ariaLabel="选择颜色主题"
         />
       </div>
+      <div className="space-y-1.5">
+        <div className="text-[11px] font-medium opacity-75">自动刷新</div>
+        <RangeSelector
+          uiStyle={uiStyle}
+          value={refreshSec}
+          onChange={setRefreshSec}
+          options={REFRESH_CHOICES}
+          ariaLabel="自动刷新频率"
+        />
+      </div>
       <div className="pt-1 border-t border-white/25 dark:border-white/10 flex items-center justify-between gap-2">
         <span className="text-[11px] font-medium opacity-85">宽屏双列显示</span>
         <AdaptiveSwitch
@@ -229,6 +296,7 @@ export function FloatingDrawer({
     <div className="fixed inset-y-0 right-0 z-[99990] flex items-center justify-end pointer-events-none">
       {isOpen && (
         <div
+          ref={panelRef}
           className="sp-interactive pointer-events-auto relative flex flex-col mr-[34px]"
           style={{
             width: panelWidth,
@@ -294,7 +362,13 @@ export function FloatingDrawer({
                   </div>
                 )}
 
-                <ControlButton uiStyle={uiStyle} isLight={isLight} onClick={() => loadCharts()} title="刷新数据">
+                <ControlButton
+                  uiStyle={uiStyle}
+                  isLight={isLight}
+                  onClick={() => loadCharts(false)}
+                  title={refreshSec === "0" ? "立即刷新数据" : `立即刷新（每 ${refreshSec}s 自动刷新）`}
+                  className={loading ? "opacity-75" : ""}
+                >
                   刷新
                 </ControlButton>
                 <ControlButton

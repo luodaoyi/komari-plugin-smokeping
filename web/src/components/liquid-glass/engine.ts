@@ -3258,7 +3258,7 @@ function createEngine(): GlassEngine | null {
     'scroll',
     (e) => {
       const box = e.target instanceof Element ? e.target : null
-      if (!box || !mirrored.size) return
+      if (!box || !mirrored.size || box.hasAttribute('data-glass-skip') || box.closest('[data-glass-skip]')) return
       if (!scrolling.boxes.has(box)) {
         scrolling.boxes.add(box)
         let b: DOMRect | undefined
@@ -3285,6 +3285,8 @@ function createEngine(): GlassEngine | null {
       pointer.x = e.clientX
       pointer.y = e.clientY
       pointer.active = true
+      const target = e.target instanceof Element ? e.target : null
+      if (target && !target.closest('[data-glass-host]') && pulls.size === 0) return
       pointer.moved = true
       wake()
     },

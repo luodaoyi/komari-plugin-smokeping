@@ -52,6 +52,12 @@
   pointer-events: auto;
 }
 
+#sp-widget-root .sp-scroll {
+  overscroll-behavior: contain;
+  contain: layout paint;
+  will-change: scroll-position;
+  transform: translateZ(0);
+}
 #sp-widget-root .sp-scroll::-webkit-scrollbar {
   width: 5px;
 }
