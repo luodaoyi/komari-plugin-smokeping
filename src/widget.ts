@@ -724,8 +724,6 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
         ctx.fillStyle = "rgba(220,38,38,0.22)";
         ctx.fillRect(x - stepPx / 2, padT, stepPx, plotH);
       }
-      ctx.fillStyle = lossColor(bk.loss_pct);
-      ctx.fillRect(x - stepPx / 2, 6, Math.max(2, stepPx), 3);
     }
 
     var maxGap = Math.max(180, (rd.step_sec || 300) * 3.5);

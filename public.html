@@ -503,8 +503,6 @@ function drawSmokeChart(canvas, rangeKey, rangeData, serverTime) {
       ctx.fillStyle = "rgba(220, 38, 38, 0.2)";
       ctx.fillRect(x - stepPx / 2, padT, stepPx, plotH);
     }
-    ctx.fillStyle = lossColor(b.loss_pct);
-    ctx.fillRect(x - stepPx / 2, 7, Math.max(2, stepPx), 3);
   }
 
   const bands = [];

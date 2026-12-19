@@ -109,7 +109,6 @@ export function renderSmokeSvg(opts: {
       if (b.loss_pct >= 99.5) {
         parts.push(`<rect x="${(x - stepPx / 2).toFixed(1)}" y="${padT}" width="${stepPx.toFixed(1)}" height="${plotH}" fill="rgba(220,38,38,0.22)"/>`);
       }
-      parts.push(`<rect x="${(x - stepPx / 2).toFixed(1)}" y="${padT}" width="${Math.max(1.5, stepPx).toFixed(1)}" height="3" fill="${lossColor(b.loss_pct)}"/>`);
     }
 
     const maxGap = Math.max(180, opts.stepSec * 3.5);
