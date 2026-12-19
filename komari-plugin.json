@@ -13,7 +13,7 @@
   },
   "author": "luodaoyi",
   "url": "https://github.com/luodaoyi/komari-plugin-smokeping",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "komari": ">=1.6.0",
   "entry": "script.js",
   "icon": "assets/icon.svg",

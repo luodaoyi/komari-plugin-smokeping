@@ -225,7 +225,7 @@ function renderSidebar() {
             <span>${escapeHtml(t.name)}</span>
             <span class="pill">${proto}</span>
           </div>
-          <div class="target-host">${escapeHtml(t.host)}${t.port ? ":" + t.port : ""}</div>
+          <div class="target-host">${escapeHtml(t.group || "默认分组")} · ${t.step_sec}s × ${t.pings} 包</div>
         </div>
       `;
     }
@@ -259,7 +259,7 @@ function renderNodeTabs() {
     return;
   }
   titleEl.textContent = t.name;
-  subEl.textContent = `${t.probe_type.toUpperCase()} · ${t.host}${t.port ? ":" + t.port : ""} · 步长 ${t.step_sec}s · 每轮 ${t.pings} 包`;
+  subEl.textContent = `${t.probe_type.toUpperCase()} · ${t.group || "默认分组"} · 步长 ${t.step_sec}s · 每轮 ${t.pings} 包`;
   const nodes = t.nodes || [];
   if (!selectedNodeUuid && nodes.length) selectedNodeUuid = nodes[0].uuid;
   tabsEl.innerHTML = nodes.map((n) => {

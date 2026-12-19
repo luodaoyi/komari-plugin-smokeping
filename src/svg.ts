@@ -78,9 +78,9 @@ export function renderSmokeSvg(opts: {
   parts.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`);
   parts.push(`<rect width="${W}" height="${H}" rx="12" fill="${bg}" stroke="${panelBorder}"/>`);
 
-  // Header
+  // Header（不输出真实 host IP/域名，保护隐私）
   const title = `${opts.target.name} · ${opts.nodeName} (${opts.range})`;
-  const sub = `${opts.target.probe_type.toUpperCase()} ${opts.target.host}${opts.target.port ? ":" + opts.target.port : ""} · ${opts.target.pings} pings/${opts.target.step_sec}s`;
+  const sub = `${opts.target.probe_type.toUpperCase()} · ${opts.target.pings} pings/${opts.target.step_sec}s`;
   parts.push(`<text x="18" y="24" fill="${textMain}" font-family="system-ui,sans-serif" font-size="13" font-weight="700">${esc(title)}</text>`);
   parts.push(`<text x="${W - 18}" y="24" text-anchor="end" fill="${textMuted}" font-family="system-ui,sans-serif" font-size="11">${esc(sub)}</text>`);
 

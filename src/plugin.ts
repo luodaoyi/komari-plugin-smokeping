@@ -135,6 +135,23 @@ async function maybeSendAlert(target: SmokeTarget, nodeUuid: string, lossPct: nu
   }
 }
 
+function redactTarget(t: SmokeTarget) {
+  return {
+    id: t.id,
+    name: t.name,
+    group: t.group,
+    probe_type: t.probe_type,
+    step_sec: t.step_sec,
+    pings: t.pings,
+    ping_interval_ms: t.ping_interval_ms,
+    timeout_ms: t.timeout_ms,
+    node_uuids: t.node_uuids,
+    enabled: t.enabled,
+    created_at: t.created_at,
+    updated_at: t.updated_at,
+  };
+}
+
 function buildSummaryPayload(nodesMap: Record<string, Client>) {
   const s = getStore();
   const targets = s.getTargets();
@@ -150,7 +167,7 @@ function buildSummaryPayload(nodesMap: Record<string, Client>) {
       };
     });
     return {
-      ...t,
+      ...redactTarget(t),
       nodes: nodeBindings,
     };
   });
@@ -179,7 +196,7 @@ definePlugin({
 
     // 2. 健康检查
     server.route("GET", "/api/plugin/smokeping/health", (_req, res) => {
-      jsonResponse(res, { ok: true, plugin: "smokeping", version: "0.2.0", time: Math.floor(Date.now() / 1000) });
+      jsonResponse(res, { ok: true, plugin: "smokeping", version: "0.2.1", time: Math.floor(Date.now() / 1000) });
     });
 
     // 2.5 直接渲染 SVG 图片（可直接用于 <img> 标签或下载）
@@ -327,7 +344,7 @@ definePlugin({
           buckets,
         };
       }
-      jsonResponse(res, { ok: true, target, node_uuid: nodeUuid, server_time: nowSec, ranges: data });
+      jsonResponse(res, { ok: true, target: redactTarget(target), node_uuid: nodeUuid, server_time: nowSec, ranges: data });
     });
 
     // 7. 管理端：查看完整靶点与在线节点列表
@@ -353,6 +370,10 @@ definePlugin({
         return jsonResponse(res, { ok: false, error: "host is required" }, 400);
       }
       const cfg = await server.getConfig<Record<string, unknown>>().catch((): Record<string, unknown> => ({}));
+      if (!String(body.name || "").trim()) {
+        const ptype = String(body.probe_type || "icmp").toUpperCase();
+        body.name = `${ptype} 探测靶点`;
+      }
       if (body.step_sec === undefined && cfg.default_step_sec) {
         body.step_sec = Number(cfg.default_step_sec);
       }

@@ -92,6 +92,7 @@ import { renderSmokeSvg } from "../src/svg.ts";
       buckets: q3h,
     });
     assert.ok(svg.startsWith("<svg") && svg.includes("github.com/luodaoyi/komari-plugin-smokeping") && svg.includes("<polygon"));
+    assert.ok(!svg.includes("2406:da18"), "SVG must not leak target host IP");
 
     assert.equal(store2.deleteTarget(t.id, true), true);
     assert.equal(store2.getTargets().length, 0);
