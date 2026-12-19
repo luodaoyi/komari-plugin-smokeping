@@ -6,100 +6,200 @@
 <title>SmokePing 烟雾延迟监控</title>
 <style>
   :root {
-    --bg: #0f172a;
-    --panel: #111827;
-    --panel-2: #1e293b;
-    --border: #334155;
-    --text: #e2e8f0;
-    --muted: #94a3b8;
-    --accent: #38bdf8;
-    --chart-bg: #0b1220;
-    --grid: rgba(148, 163, 184, 0.14);
-    --smoke-rgb: 203, 213, 225;
-    --median: #22c55e;
+    --bg: #090a0d;
+    --panel: #111318;
+    --panel-2: #181b22;
+    --border: #272a33;
+    --border-soft: #1d2028;
+    --text: #f4f4f5;
+    --muted: #a1a1aa;
+    --subtle: #71717a;
+    --btn-bg: #f4f4f5;
+    --btn-fg: #09090b;
+    --accent: #10b981;
+    --chart-bg: #0a0c10;
+    --grid: rgba(161, 161, 170, 0.14);
+    --smoke-rgb: 228, 228, 231;
+    color-scheme: dark;
   }
-  body.classic {
-    --bg: #f1f5f9;
+  html.light {
+    --bg: #fafafa;
     --panel: #ffffff;
-    --panel-2: #f8fafc;
-    --border: #cbd5e1;
-    --text: #0f172a;
-    --muted: #475569;
-    --accent: #0284c7;
-    --chart-bg: #f8fafc;
-    --grid: rgba(100, 116, 139, 0.22);
-    --smoke-rgb: 15, 23, 42;
-    --median: #16a34a;
+    --panel-2: #f4f4f5;
+    --border: #e4e4e7;
+    --border-soft: #f4f4f5;
+    --text: #09090b;
+    --muted: #52525b;
+    --subtle: #71717a;
+    --btn-bg: #18181b;
+    --btn-fg: #ffffff;
+    --accent: #16a34a;
+    --chart-bg: #ffffff;
+    --grid: rgba(113, 113, 122, 0.15);
+    --smoke-rgb: 24, 24, 27;
+    color-scheme: light;
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
   body {
-    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg); color: var(--text); display: flex; min-height: 100vh;
+    margin: 0;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    min-height: 100vh;
   }
   aside {
-    width: 270px; flex-shrink: 0; background: var(--panel); border-right: 1px solid var(--border);
-    display: flex; flex-direction: column; padding: 14px;
+    width: 272px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
   }
   main { flex: 1; padding: 16px 20px; overflow-y: auto; max-width: 1440px; }
-  .brand { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: .2px; }
+  .brand { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 6px; }
+  .brand h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
   .btn {
-    border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
-    border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; text-decoration: none;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    border-radius: 5px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
   }
-  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn:hover { background: var(--panel-2); border-color: var(--muted); }
+  .btn.primary { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-fg); }
   .group-title {
-    font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 700;
-    margin: 12px 0 6px; padding-left: 4px;
+    font-size: 11px;
+    text-transform: uppercase;
+    color: var(--subtle);
+    font-weight: 600;
+    margin: 12px 0 6px;
+    padding-left: 4px;
+    letter-spacing: 0.03em;
   }
   .target-item {
-    padding: 8px 10px; border-radius: 8px; cursor: pointer; margin-bottom: 4px;
-    border: 1px solid transparent; transition: .12s;
+    padding: 8px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    margin-bottom: 4px;
+    border: 1px solid transparent;
   }
   .target-item:hover { background: var(--panel-2); }
-  .target-item.active { background: var(--panel-2); border-color: var(--accent); }
+  .target-item.active { background: var(--panel-2); border-color: var(--border); }
   .target-name { font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
-  .target-host { font-size: 11px; color: var(--muted); margin-top: 2px; word-break: break-all; }
-  .pill { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: rgba(56,189,248,.16); color: var(--accent); }
+  .target-host { font-size: 11px; color: var(--subtle); margin-top: 2px; word-break: break-all; }
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+  }
   .topbar {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: 10px; margin-bottom: 14px; background: var(--panel); border: 1px solid var(--border);
-    border-radius: 10px; padding: 12px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
   }
   .node-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
   .node-tab {
-    padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border);
-    background: var(--panel-2); color: var(--text); font-size: 12px; cursor: pointer;
+    padding: 5px 10px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
   }
-  .node-tab.active { border-color: var(--accent); background: rgba(56,189,248,.15); color: var(--accent); font-weight: 600; }
+  .node-tab:hover { color: var(--text); background: var(--panel-2); }
+  .node-tab.active {
+    background: var(--btn-bg);
+    border-color: var(--btn-bg);
+    color: var(--btn-fg);
+    font-weight: 600;
+  }
   .loss-bar-legend {
-    display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 11px; color: var(--muted);
-    margin-bottom: 12px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
   }
   .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(540px, 1fr)); gap: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(540px, 1fr)); gap: 12px; }
   .card {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
     position: relative;
   }
   .card-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
-  .card-head h2 { margin: 0; font-size: 14px; }
-  .card-head span { font-size: 11px; color: var(--muted); }
-  canvas { width: 100%; height: 220px; display: block; border-radius: 6px; background: var(--chart-bg); cursor: crosshair; }
+  .card-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
+  .card-head span { font-size: 11px; color: var(--subtle); font-family: ui-monospace, monospace; }
+  canvas {
+    width: 100%;
+    height: 220px;
+    display: block;
+    border-radius: 4px;
+    border: 1px solid var(--border-soft);
+    background: var(--chart-bg);
+    cursor: crosshair;
+  }
   .legend {
-    margin-top: 8px; font-size: 11px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 12px;
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--subtle);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-variant-numeric: tabular-nums;
   }
   .legend b { color: var(--text); }
   .tooltip {
-    position: fixed; pointer-events: none; z-index: 9999; display: none;
-    background: rgba(15,23,42,.95); color: #f8fafc; border: 1px solid #475569;
-    border-radius: 8px; padding: 8px 10px; font-size: 11px; line-height: 1.5; min-width: 190px;
-    box-shadow: 0 8px 24px rgba(0,0,0,.35);
+    position: fixed;
+    pointer-events: none;
+    z-index: 9999;
+    display: none;
+    background: #09090b;
+    color: #fafafa;
+    border: 1px solid #27272a;
+    border-radius: 5px;
+    padding: 8px 10px;
+    font-size: 11px;
+    line-height: 1.5;
+    min-width: 190px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
   }
   .empty {
-    padding: 40px; text-align: center; color: var(--muted); background: var(--panel);
-    border: 1px dashed var(--border); border-radius: 10px;
+    padding: 40px;
+    text-align: center;
+    color: var(--muted);
+    background: var(--panel);
+    border: 1px dashed var(--border);
+    border-radius: 6px;
   }
   @media (max-width: 860px) {
     body { flex-direction: column; }
@@ -113,12 +213,12 @@
   <div class="brand">
     <h1>SmokePing</h1>
     <div style="display:flex;gap:6px;">
-      <button class="btn" id="themeBtn" title="切换经典白底/暗色主题">切换主题</button>
+      <button class="btn" id="themeBtn" title="切换亮色 / 暗色 / 跟随系统">主题</button>
       <a class="btn" href="/api/admin/plugin/smokeping/admin.html" title="靶点管理">管理</a>
     </div>
   </div>
   <div id="targetTree" style="flex:1;overflow-y:auto;">加载中...</div>
-  <div style="font-size:11px;color:var(--muted);margin-top:10px;border-top:1px solid var(--border);padding-top:8px;display:flex;flex-direction:column;gap:5px;">
+  <div style="font-size:11px;color:var(--subtle);margin-top:10px;border-top:1px solid var(--border);padding-top:8px;display:flex;flex-direction:column;gap:5px;">
     <span>20 包突发探测 · 400 天 RRA 归档</span>
     <a href="https://github.com/luodaoyi/komari-plugin-smokeping" target="_blank" rel="noopener" style="color:var(--muted);text-decoration:none;">GitHub · luodaoyi/komari-plugin-smokeping ↗</a>
   </div>
@@ -126,7 +226,7 @@
 <main>
   <div class="topbar">
     <div>
-      <div style="font-size:15px;font-weight:700;" id="curTitle">请选择左侧探测靶点</div>
+      <div style="font-size:15px;font-weight:600;" id="curTitle">请选择左侧探测靶点</div>
       <div style="font-size:12px;color:var(--muted);margin-top:2px;" id="curSub">-</div>
     </div>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -137,13 +237,13 @@
 
   <div class="loss-bar-legend">
     <span>丢包率色阶：</span>
-    <span><i class="swatch" style="background:#22c55e"></i>0/20 (0%)</span>
-    <span><i class="swatch" style="background:#38bdf8"></i>1/20 (5%)</span>
-    <span><i class="swatch" style="background:#3b82f6"></i>2/20 (10%)</span>
-    <span><i class="swatch" style="background:#a855f7"></i>3/20 (15%)</span>
-    <span><i class="swatch" style="background:#f97316"></i>4–9/20 (20–45%)</span>
-    <span><i class="swatch" style="background:#ef4444"></i>10–19/20 (50–95%)</span>
-    <span><i class="swatch" style="background:#dc2626"></i>20/20 (全丢)</span>
+    <span><i class="swatch" style="background:#16a34a"></i>0/20 (0%)</span>
+    <span><i class="swatch" style="background:#0284c7"></i>1/20 (5%)</span>
+    <span><i class="swatch" style="background:#2563eb"></i>2/20 (10%)</span>
+    <span><i class="swatch" style="background:#9333ea"></i>3/20 (15%)</span>
+    <span><i class="swatch" style="background:#ea580c"></i>4–9/20 (20–45%)</span>
+    <span><i class="swatch" style="background:#dc2626"></i>10–19/20 (50–95%)</span>
+    <span><i class="swatch" style="background:#991b1b"></i>20/20 (全丢)</span>
     <span style="margin-left:auto;">实线 = 中位数(P50) · 烟雾 = 20 包分布阴影</span>
   </div>
 
@@ -164,14 +264,55 @@ let selectedTargetId = null;
 let selectedNodeUuid = null;
 let lastSeriesResp = null;
 
+function detectAutoLight() {
+  try {
+    if (window.parent && window.parent !== window) {
+      const pHtml = window.parent.document.documentElement;
+      const app = pHtml.dataset.appearance || "";
+      if (app === "light") return true;
+      if (app === "dark") return false;
+      if (pHtml.classList.contains("dark")) return false;
+      if (pHtml.classList.contains("light")) return true;
+      const bg = getComputedStyle(window.parent.document.body).backgroundColor;
+      const m = bg && bg.match(/\d+/g);
+      if (m && m.length >= 3) {
+        return ((Number(m[0]) * 299 + Number(m[1]) * 587 + Number(m[2]) * 114) / 1000) > 140;
+      }
+    }
+  } catch (e) {}
+  if (window.matchMedia) {
+    return window.matchMedia("(prefers-color-scheme: light)").matches;
+  }
+  return false;
+}
+
+function applyTheme() {
+  const qsTheme = new URLSearchParams(location.search).get("theme");
+  const mode = qsTheme || localStorage.getItem("sp_theme_mode") || "auto";
+  const isLight = mode === "light" ? true : (mode === "dark" ? false : detectAutoLight());
+  document.documentElement.classList.toggle("light", isLight);
+  const btn = document.getElementById("themeBtn");
+  if (btn) {
+    btn.textContent = mode === "light" ? "亮色" : (mode === "dark" ? "暗色" : (isLight ? "自动·亮" : "自动·暗"));
+  }
+  if (lastSeriesResp) renderSeriesCharts(lastSeriesResp);
+}
+
+function cycleTheme() {
+  const cur = localStorage.getItem("sp_theme_mode") || "auto";
+  const next = cur === "auto" ? "light" : (cur === "light" ? "dark" : "auto");
+  localStorage.setItem("sp_theme_mode", next);
+  applyTheme();
+}
+
 function lossColor(lossPct) {
-  if (lossPct <= 0.01) return "#22c55e";
-  if (lossPct <= 5.5) return "#38bdf8";
-  if (lossPct <= 10.5) return "#3b82f6";
-  if (lossPct <= 15.5) return "#a855f7";
-  if (lossPct <= 45.5) return "#f97316";
-  if (lossPct < 99.5) return "#ef4444";
-  return "#dc2626";
+  if (lossPct <= 0.01) return "#16a34a";
+  if (lossPct <= 5.5) return "#0284c7";
+  if (lossPct <= 10.5) return "#2563eb";
+  if (lossPct <= 15.5) return "#9333ea";
+  if (lossPct <= 45.5) return "#ea580c";
+  if (lossPct < 99.5) return "#dc2626";
+  return "#991b1b";
 }
 
 function fmtMs(v) {
@@ -286,7 +427,7 @@ function drawSmokeChart(canvas, rangeKey, rangeData, serverTime) {
   const ctx = canvas.getContext("2d");
   ctx.scale(dpr, dpr);
 
-  const cs = getComputedStyle(document.body);
+  const cs = getComputedStyle(document.documentElement);
   const bg = cs.getPropertyValue("--chart-bg").trim();
   const gridColor = cs.getPropertyValue("--grid").trim();
   const mutedColor = cs.getPropertyValue("--muted").trim();
@@ -304,15 +445,16 @@ function drawSmokeChart(canvas, rangeKey, rangeData, serverTime) {
   const startTs = endTs - winSec;
 
   if (!buckets.length) {
+    ctx.strokeStyle = gridColor;
+    ctx.strokeRect(Math.round(padL) + 0.5, Math.round(padT) + 0.5, Math.round(plotW), Math.round(plotH));
     ctx.fillStyle = mutedColor;
-    ctx.font = "12px sans-serif";
+    ctx.font = "500 12px Inter, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("暂无该时段采样数据，等待 Agent 上报...", padL + plotW / 2, padT + plotH / 2);
+    ctx.fillText("暂无该时段采样数据，等待 Agent 上报...", Math.round(padL + plotW / 2), Math.round(padT + plotH / 2 + 4));
     canvas._meta = null;
     return;
   }
 
-  // 计算纵轴最大上限（兼顾P95，避免偶发单个 999ms 尖峰把主体压扁）
   const highs = [];
   for (const b of buckets) {
     if (b.q && b.q.length === 21) highs.push(b.q[19], b.q[20]);
@@ -326,11 +468,10 @@ function drawSmokeChart(canvas, rangeKey, rangeData, serverTime) {
   const xOf = (ts) => padL + ((ts - startTs) / Math.max(1, winSec)) * plotW;
   const yOf = (val) => padT + plotH - (Math.min(yMax, Math.max(0, val)) / yMax) * plotH;
 
-  // 水平网格与 Y 轴刻度
   ctx.strokeStyle = gridColor;
   ctx.lineWidth = 1;
   ctx.fillStyle = mutedColor;
-  ctx.font = "10px monospace";
+  ctx.font = "10px ui-monospace, monospace";
   ctx.textAlign = "right";
   for (let i = 0; i <= 4; i++) {
     const val = (yMax * i) / 4;
@@ -342,7 +483,6 @@ function drawSmokeChart(canvas, rangeKey, rangeData, serverTime) {
     ctx.fillText(Math.round(val) + "ms", padL - 5, y + 3);
   }
 
-  // 垂直时间刻度
   ctx.textAlign = "center";
   for (let i = 0; i <= 5; i++) {
     const ts = startTs + (winSec * i) / 5;
@@ -354,22 +494,20 @@ function drawSmokeChart(canvas, rangeKey, rangeData, serverTime) {
     ctx.fillText(fmtTime(ts, rangeKey), x, H - 8);
   }
 
-  // 100% 丢包背景红色竖条 + 顶部丢包状态条
   const stepPx = Math.max(2, (rangeData.step_sec / winSec) * plotW);
   for (const b of buckets) {
     const x = xOf(b.ts);
     if (b.loss_pct >= 99.5) {
-      ctx.fillStyle = "rgba(220, 38, 38, 0.25)";
+      ctx.fillStyle = "rgba(220, 38, 38, 0.2)";
       ctx.fillRect(x - stepPx / 2, padT, stepPx, plotH);
     }
     ctx.fillStyle = lossColor(b.loss_pct);
     ctx.fillRect(x - stepPx / 2, padT, Math.max(1.5, stepPx), 3);
   }
 
-  // 经典 SmokePing 多层烟雾带（10 个对称分位对：[0,20], [1,19], ..., [9,11]）
   const bands = [];
   for (let k = 0; k < 10; k++) {
-    const alpha = 0.055 + (k / 10) * 0.045;
+    const alpha = 0.045 + (k / 10) * 0.04;
     bands.push({ lo: k, hi: 20 - k, alpha });
   }
 
@@ -409,7 +547,6 @@ function drawSmokeChart(canvas, rangeKey, rangeData, serverTime) {
     flushRun();
   }
 
-  // 绘制中位数线（按每段丢包颜色着色）
   ctx.lineWidth = 1.8;
   for (let i = 1; i < buckets.length; i++) {
     const prev = buckets[i - 1];
@@ -515,7 +652,7 @@ async function loadSeries() {
 }
 
 async function init() {
-  if (localStorage.getItem("sp_theme") === "classic") document.body.classList.add("classic");
+  applyTheme();
   try {
     summaryData = await apiGet("/api/plugin/smokeping/summary");
     const targets = summaryData.targets || [];
@@ -535,11 +672,11 @@ function escapeHtml(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
 }
 
-document.getElementById("themeBtn").addEventListener("click", () => {
-  document.body.classList.toggle("classic");
-  localStorage.setItem("sp_theme", document.body.classList.contains("classic") ? "classic" : "dark");
-  if (lastSeriesResp) renderSeriesCharts(lastSeriesResp);
-});
+document.getElementById("themeBtn").addEventListener("click", cycleTheme);
+if (window.matchMedia) {
+  window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", applyTheme);
+}
+window.addEventListener("storage", (e) => { if (e.key === "sp_theme_mode") applyTheme(); });
 
 document.getElementById("refreshBtn").addEventListener("click", () => init());
 window.addEventListener("resize", () => {

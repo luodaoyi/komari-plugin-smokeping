@@ -315,22 +315,39 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
 }
 #sp-widget-root .sp-full-btn:hover { opacity: 0.88 !important; }
 
-/* 后台设置弹窗内嵌管理卡片 */
+/* 后台设置弹窗内嵌管理卡片（双主题适配） */
 .sp-admin-inline-card {
+  --sp-adm-bg: #111318;
+  --sp-adm-surface: #181b22;
+  --sp-adm-border: #272a33;
+  --sp-adm-text: #f4f4f5;
+  --sp-adm-muted: #a1a1aa;
+  --sp-adm-btn-bg: #f4f4f5;
+  --sp-adm-btn-fg: #09090b;
   margin: 12px 0; padding: 12px; border-radius: 5px;
-  border: 1px solid rgba(113, 113, 122, 0.35);
-  background: rgba(113, 113, 122, 0.06);
+  border: 1px solid var(--sp-adm-border);
+  background: var(--sp-adm-surface);
+  color: var(--sp-adm-text);
   font-size: 12px;
 }
+.sp-admin-inline-card.sp-light {
+  --sp-adm-bg: #ffffff;
+  --sp-adm-surface: #fafafa;
+  --sp-adm-border: #e4e4e7;
+  --sp-adm-text: #09090b;
+  --sp-adm-muted: #52525b;
+  --sp-adm-btn-bg: #18181b;
+  --sp-adm-btn-fg: #ffffff;
+}
 .sp-admin-inline-card input, .sp-admin-inline-card select {
-  padding: 5px 8px; border-radius: 4px; border: 1px solid rgba(113, 113, 122, 0.35);
-  background: transparent; color: inherit; font-size: 12px;
+  padding: 5px 8px; border-radius: 4px; border: 1px solid var(--sp-adm-border);
+  background: var(--sp-adm-bg); color: var(--sp-adm-text); font-size: 12px;
 }
 .sp-admin-inline-btn {
-  padding: 5px 10px; border-radius: 4px; border: 1px solid #18181b;
-  background: #18181b; color: #fff; font-size: 12px; cursor: pointer; text-decoration: none;
+  padding: 5px 10px; border-radius: 4px; border: 1px solid var(--sp-adm-btn-bg);
+  background: var(--sp-adm-btn-bg); color: var(--sp-adm-btn-fg); font-size: 12px; font-weight: 500; cursor: pointer; text-decoration: none;
 }
-.sp-admin-inline-btn.ghost { background: transparent; color: inherit; border-color: rgba(113, 113, 122, 0.45); }
+.sp-admin-inline-btn.ghost { background: var(--sp-adm-bg); color: var(--sp-adm-text); border-color: var(--sp-adm-border); }
 </style>
 <script>
 (function () {
@@ -779,18 +796,33 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
     cv.onmouseleave = function () { tip.style.display = "none"; };
   }
 
+  function isDialogLight(el) {
+    try {
+      var bg = getComputedStyle(el).backgroundColor;
+      var m = bg && bg.match(/\\d+/g);
+      if (m && m.length >= 3 && (m.length < 4 || Number(m[3]) > 0)) {
+        return ((Number(m[0]) * 299 + Number(m[1]) * 587 + Number(m[2]) * 114) / 1000) > 140;
+      }
+    } catch (e) {}
+    return isLightMode();
+  }
+
   function mountAdminDialogHelper() {
     if (!isAdminPath()) return;
     var dialogs = document.querySelectorAll("[role='dialog']");
     for (var i = 0; i < dialogs.length; i++) {
       var dlg = dialogs[i];
-      if (dlg.querySelector("#sp-admin-inline")) continue;
+      var existing = dlg.querySelector("#sp-admin-inline");
+      if (existing) {
+        existing.classList.toggle("sp-light", isDialogLight(dlg));
+        continue;
+      }
       var txt = dlg.textContent || "";
       if (txt.indexOf("SmokePing") === -1 && txt.indexOf("每轮连发探测包数") === -1 && txt.indexOf("默认监控源节点") === -1) continue;
 
       var wrap = document.createElement("div");
       wrap.id = "sp-admin-inline";
-      wrap.className = "sp-admin-inline-card";
+      wrap.className = "sp-admin-inline-card" + (isDialogLight(dlg) ? " sp-light" : "");
       wrap.innerHTML =
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
           '<b>监控源节点与探测目标管理</b>' +

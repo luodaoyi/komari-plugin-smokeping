@@ -5,54 +5,126 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>SmokePing 靶点管理</title>
 <style>
-  :root { --bg:#0f172a; --panel:#111827; --panel2:#1e293b; --border:#334155; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --ok:#22c55e; --err:#ef4444; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); padding:20px; }
-  .wrap { max-width:1100px; margin:0 auto; }
-  .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
-  h1 { margin:0; font-size:18px; }
-  .card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:16px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
-  label { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+  :root {
+    --bg: #090a0d;
+    --panel: #111318;
+    --panel2: #181b22;
+    --border: #272a33;
+    --border-soft: #1d2028;
+    --text: #f4f4f5;
+    --muted: #a1a1aa;
+    --subtle: #71717a;
+    --btn-bg: #f4f4f5;
+    --btn-fg: #09090b;
+    --ok: #22c55e;
+    --err: #ef4444;
+    color-scheme: dark;
+  }
+  html.light {
+    --bg: #fafafa;
+    --panel: #ffffff;
+    --panel2: #f4f4f5;
+    --border: #e4e4e7;
+    --border-soft: #f4f4f5;
+    --text: #09090b;
+    --muted: #52525b;
+    --subtle: #71717a;
+    --btn-bg: #18181b;
+    --btn-fg: #ffffff;
+    --ok: #16a34a;
+    --err: #dc2626;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+  body {
+    margin: 0;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 20px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 10px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  label { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom: 5px; }
   input, select {
-    width:100%; padding:8px 10px; border-radius:6px; border:1px solid var(--border);
-    background:var(--panel2); color:var(--text); font-size:13px;
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
   }
-  .nodes-box { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+  input:focus, select:focus { outline: none; border-color: var(--muted); }
+  .nodes-box { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
   .node-chip {
-    display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px;
-    background:var(--panel2); border:1px solid var(--border); font-size:12px; cursor:pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 5px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--text);
   }
-  .node-chip input { width:auto; margin:0; }
+  .node-chip input { width: auto; margin: 0; }
   .btn {
-    padding:7px 14px; border-radius:6px; border:1px solid var(--border); background:var(--panel2);
-    color:var(--text); font-size:12px; cursor:pointer; text-decoration:none;
+    padding: 6px 12px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
   }
-  .btn.primary { background:#0284c7; border-color:#0284c7; color:#fff; font-weight:600; }
-  .btn.danger { border-color:rgba(239,68,68,.5); color:#fca5a5; }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--border); }
-  th { color:var(--muted); font-weight:600; font-size:12px; }
-  .msg { font-size:12px; margin-top:8px; min-height:18px; }
+  .btn:hover { background: var(--panel2); border-color: var(--muted); }
+  .btn.primary {
+    background: var(--btn-bg);
+    border-color: var(--btn-bg);
+    color: var(--btn-fg);
+    font-weight: 600;
+  }
+  .btn.primary:hover { opacity: 0.9; }
+  .btn.danger { border-color: rgba(220, 38, 38, 0.4); color: var(--err); }
+  .btn.danger:hover { background: rgba(220, 38, 38, 0.1); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border-soft); }
+  th { color: var(--subtle); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; border-bottom-color: var(--border); }
+  .msg { font-size: 12px; margin-top: 8px; min-height: 18px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="head">
     <h1>SmokePing 靶点与探测管理</h1>
-    <div style="display:flex;gap:8px;">
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn" id="themeBtn" title="切换亮色 / 暗色 / 跟随系统">主题</button>
       <a class="btn" href="/api/plugin/smokeping/public.html">查看烟雾图</a>
       <button class="btn" id="reloadBtn">刷新</button>
     </div>
   </div>
 
   <div class="card">
-    <h2 style="margin:0 0 12px;font-size:15px;" id="formTitle">新建 / 编辑探测靶点</h2>
+    <h2 style="margin:0 0 12px;font-size:14px;font-weight:600;" id="formTitle">新建 / 编辑探测靶点</h2>
     <input type="hidden" id="f_id" />
     <div class="grid">
-      <div><label>名称</label><input id="f_name" placeholder="例如：AWS 新加坡 IPv6" /></div>
+      <div><label>展示别名（对外公开展示）</label><input id="f_name" placeholder="例如：AWS 新加坡 IPv6" /></div>
       <div><label>分组</label><input id="f_group" value="新加坡线路" placeholder="分组名称" /></div>
-      <div><label>目标主机（IP / 域名 / URL）</label><input id="f_host" placeholder="2406:da18:b16:8a00:5e53:95f8:1681:5177" /></div>
+      <div><label>目标主机（IP / 域名 / URL，仅后台可见）</label><input id="f_host" placeholder="2406:da18:b16:8a00:5e53:95f8:1681:5177" /></div>
       <div>
         <label>探测协议</label>
         <select id="f_proto">
@@ -68,7 +140,7 @@
       <div><label>包间间隔（ms）</label><input id="f_interval" type="number" value="100" min="20" max="2000" /></div>
     </div>
     <div style="margin-top:12px;">
-      <label>绑定探测节点（不勾选则默认由全部支持 SmokePing 的节点执行）</label>
+      <label>绑定监控源节点（不勾选则默认由全部支持 SmokePing 的节点执行）</label>
       <div class="nodes-box" id="nodeCheckboxes">加载节点中...</div>
     </div>
     <div style="margin-top:14px;display:flex;gap:8px;align-items:center;">
@@ -79,13 +151,13 @@
   </div>
 
   <div class="card">
-    <h2 style="margin:0 0 10px;font-size:15px;">当前靶点列表</h2>
+    <h2 style="margin:0 0 10px;font-size:14px;font-weight:600;">当前靶点列表</h2>
     <table>
       <thead>
         <tr>
           <th>分组 / 名称</th>
           <th>协议</th>
-          <th>目标地址</th>
+          <th>目标地址（后台私有）</th>
           <th>步长 × 包数</th>
           <th>绑定节点</th>
           <th>状态</th>
@@ -95,13 +167,54 @@
       <tbody id="targetTbody"><tr><td colspan="7">加载中...</td></tr></tbody>
     </table>
   </div>
-  <div style="text-align:right;font-size:12px;color:var(--muted);">
+  <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--subtle);">
+    <span>公开接口已开启 IP 脱敏，访客仅可见展示别名</span>
     <a href="https://github.com/luodaoyi/komari-plugin-smokeping" target="_blank" rel="noopener" style="color:var(--muted);text-decoration:none;">GitHub · luodaoyi/komari-plugin-smokeping ↗</a>
   </div>
 </div>
 
 <script>
 let state = { targets: [], nodes: [] };
+
+function detectAutoLight() {
+  try {
+    if (window.parent && window.parent !== window) {
+      const pHtml = window.parent.document.documentElement;
+      const app = pHtml.dataset.appearance || "";
+      if (app === "light") return true;
+      if (app === "dark") return false;
+      if (pHtml.classList.contains("dark")) return false;
+      if (pHtml.classList.contains("light")) return true;
+      const bg = getComputedStyle(window.parent.document.body).backgroundColor;
+      const m = bg && bg.match(/\d+/g);
+      if (m && m.length >= 3) {
+        return ((Number(m[0]) * 299 + Number(m[1]) * 587 + Number(m[2]) * 114) / 1000) > 140;
+      }
+    }
+  } catch (e) {}
+  if (window.matchMedia) {
+    return window.matchMedia("(prefers-color-scheme: light)").matches;
+  }
+  return false;
+}
+
+function applyTheme() {
+  const qsTheme = new URLSearchParams(location.search).get("theme");
+  const mode = qsTheme || localStorage.getItem("sp_theme_mode") || "auto";
+  const isLight = mode === "light" ? true : (mode === "dark" ? false : detectAutoLight());
+  document.documentElement.classList.toggle("light", isLight);
+  const btn = document.getElementById("themeBtn");
+  if (btn) {
+    btn.textContent = mode === "light" ? "亮色" : (mode === "dark" ? "暗色" : (isLight ? "自动·亮" : "自动·暗"));
+  }
+}
+
+function cycleTheme() {
+  const cur = localStorage.getItem("sp_theme_mode") || "auto";
+  const next = cur === "auto" ? "light" : (cur === "light" ? "dark" : "auto");
+  localStorage.setItem("sp_theme_mode", next);
+  applyTheme();
+}
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
@@ -140,11 +253,11 @@ function renderTargets() {
     return `
       <tr>
         <td><div style="font-size:11px;color:var(--muted)">${esc(t.group)}</div><b>${esc(t.name)}</b></td>
-        <td>${esc(t.probe_type.toUpperCase())}</td>
-        <td style="word-break:break-all;">${esc(t.host)}${t.port ? ":" + t.port : ""}</td>
-        <td>${t.step_sec}s × ${t.pings}</td>
+        <td style="font-family:ui-monospace,monospace;font-size:12px;">${esc(t.probe_type.toUpperCase())}</td>
+        <td style="word-break:break-all;font-family:ui-monospace,monospace;font-size:12px;">${esc(t.host)}${t.port ? ":" + t.port : ""}</td>
+        <td style="font-family:ui-monospace,monospace;font-size:12px;">${t.step_sec}s × ${t.pings}</td>
         <td>${esc(bound)}</td>
-        <td>${t.enabled ? '<span style="color:var(--ok)">启用</span>' : '<span style="color:var(--muted)">停用</span>'}</td>
+        <td>${t.enabled ? '<span style="color:var(--ok);font-weight:500;">启用</span>' : '<span style="color:var(--muted)">停用</span>'}</td>
         <td style="white-space:nowrap;">
           <button class="btn" onclick="editTarget('${esc(t.id)}')">编辑</button>
           <button class="btn" onclick="simulateTarget('${esc(t.id)}')" title="生成测试烟雾数据预览">模拟出图</button>
@@ -237,6 +350,13 @@ async function load() {
   renderNodes([]);
   renderTargets();
 }
+
+applyTheme();
+document.getElementById("themeBtn").addEventListener("click", cycleTheme);
+if (window.matchMedia) {
+  window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", applyTheme);
+}
+window.addEventListener("storage", (e) => { if (e.key === "sp_theme_mode") applyTheme(); });
 
 document.getElementById("saveBtn").addEventListener("click", save);
 document.getElementById("resetBtn").addEventListener("click", resetForm);
