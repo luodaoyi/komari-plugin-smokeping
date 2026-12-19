@@ -12,11 +12,11 @@
         "en": "SmokePing-compatible latency & packet loss monitor for Komari: 20-ping burst probing, multi-tier 400-day RRA storage, and canonical smoke graphs."
       },
       "category": "monitoring",
-      "version": "0.5.13",
+      "version": "0.5.16",
       "author": "luodaoyi",
       "url": "https://github.com/luodaoyi/komari-plugin-smokeping",
-      "download": "https://github.com/luodaoyi/komari-plugin-smokeping/releases/download/v0.5.13/smokeping-0.5.13.zip",
-      "sha256": "f4536f2bf525541f01c53280668516d8e608c646a2139618a48a59b86afe51ee",
+      "download": "https://github.com/luodaoyi/komari-plugin-smokeping/releases/download/v0.5.16/smokeping-0.5.16.zip",
+      "sha256": "9606c60cdc93c9c3ba4f285f2c5159cb7d7cb95a69c5948d457ca4fef961a371",
       "komari": ">=1.6.0"
     }
   ]
