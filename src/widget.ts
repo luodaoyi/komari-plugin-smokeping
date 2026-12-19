@@ -1,11 +1,9 @@
 /**
- * 注入到 Komari 前端与后台的现代化 GUI 小组件（OpenAI Codex / Linear 极简高对比实色风格）
- * - 零毛玻璃透明感：100% 实色高对比面板 + 1px 精密分隔线 + 微圆角 (4px~6px)
- * - 前台：44x44 可拖拽实色图标按钮 → 点击直接在居中实色浮窗中展示全部 SmokePing 烟雾图表
- *   - 左下角：GitHub 图标快捷链接
- *   - 右下角：「完整图表 ↗」高对比主按钮（弹出独立全屏页）
- *   - 严格脱敏：绝不暴露任何真实 IP 地址
- * - 后台：在插件设置弹窗内自动注入「监控源节点与探测目标管理」卡片
+ * 注入到 Komari 前端与后台的现代化 GUI 小组件（OpenAI Codex / Linear 高锐度实色风格）
+ * - Flexbox 居中零 transform：彻底消除 translate(-50%, -50%) 引起的亚像素发虚
+ * - 整数 DPR 锁定 Canvas + 高对比色阶（#F4F4F5 底 / #FFFFFF 卡 / #D4D4D8 边框）
+ * - 左下角 GitHub 快捷链接 + 右下角「完整图表 ↗」主按钮
+ * - 后台设置弹窗内嵌双主题「监控源节点与探测目标管理」卡片（支持手动地址 & 选择节点 v4/v6）
  */
 
 export const GITHUB_REPO_URL = "https://github.com/luodaoyi/komari-plugin-smokeping";
@@ -13,57 +11,59 @@ export const GITHUB_REPO_URL = "https://github.com/luodaoyi/komari-plugin-smokep
 export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
 #sp-widget-root, #sp-widget-root * {
   box-sizing: border-box !important;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", Roboto, sans-serif !important;
-  -webkit-font-smoothing: antialiased !important;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif !important;
 }
 #sp-widget-root {
-  --sp-bg: #0d0f12;
-  --sp-surface: #14171c;
-  --sp-surface-2: #1b1f26;
-  --sp-chart: #0a0c0f;
-  --sp-border: #272b33;
-  --sp-border-soft: #1e2229;
+  --sp-bg: #0c0d10;
+  --sp-surface: #14161b;
+  --sp-surface-2: #1c1f26;
+  --sp-chart: #090a0d;
+  --sp-border: #2e323d;
+  --sp-border-soft: #222630;
   --sp-text: #f4f4f5;
-  --sp-muted: #a1a1aa;
-  --sp-subtle: #71717a;
+  --sp-muted: #d4d4d8;
+  --sp-subtle: #a1a1aa;
   --sp-btn-bg: #f4f4f5;
   --sp-btn-fg: #09090b;
-  --sp-accent: #10b981;
+  --sp-accent: #22c55e;
   --sp-err: #ef4444;
-  --sp-grid: rgba(161, 161, 170, 0.14);
+  --sp-grid: rgba(161, 161, 170, 0.2);
   --sp-smoke: 228, 228, 231;
-  --sp-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px #272b33;
+  --sp-shadow: 0 24px 60px rgba(0, 0, 0, 0.78), 0 0 0 1px #2e323d;
   pointer-events: none !important;
   z-index: 99990 !important;
 }
 #sp-widget-root.sp-light {
   --sp-bg: #ffffff;
-  --sp-surface: #fafafa;
-  --sp-surface-2: #f4f4f5;
+  --sp-surface: #f4f4f5;
+  --sp-surface-2: #e4e4e7;
   --sp-chart: #ffffff;
-  --sp-border: #e4e4e7;
-  --sp-border-soft: #f4f4f5;
+  --sp-border: #d4d4d8;
+  --sp-border-soft: #e4e4e7;
   --sp-text: #09090b;
-  --sp-muted: #52525b;
-  --sp-subtle: #71717a;
-  --sp-btn-bg: #18181b;
+  --sp-muted: #27272a;
+  --sp-subtle: #52525b;
+  --sp-btn-bg: #09090b;
   --sp-btn-fg: #ffffff;
   --sp-accent: #16a34a;
   --sp-err: #dc2626;
-  --sp-grid: rgba(113, 113, 122, 0.14);
+  --sp-grid: rgba(82, 82, 91, 0.18);
   --sp-smoke: 24, 24, 27;
-  --sp-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.18), 0 0 0 1px #e4e4e7;
+  --sp-shadow: 0 24px 60px rgba(0, 0, 0, 0.28), 0 0 0 1px #d4d4d8;
 }
 
-#sp-widget-root .sp-scrim {
+#sp-widget-root .sp-overlay {
   display: none !important;
   position: fixed !important;
   inset: 0 !important;
-  background: rgba(9, 9, 11, 0.36) !important;
+  background: rgba(9, 9, 11, 0.56) !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 16px !important;
   pointer-events: auto !important;
   z-index: 100000 !important;
 }
-#sp-widget-root .sp-scrim.sp-open { display: block !important; }
+#sp-widget-root .sp-overlay.sp-open { display: flex !important; }
 
 #sp-widget-root .sp-fab {
   position: fixed !important;
@@ -73,7 +73,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   background: var(--sp-bg) !important;
   border: 1px solid var(--sp-border) !important;
   color: var(--sp-text) !important;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -82,13 +82,9 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   touch-action: none !important;
   pointer-events: auto !important;
   z-index: 99991 !important;
-  transition: border-color 0.15s ease, transform 0.12s ease !important;
 }
-#sp-widget-root .sp-fab:hover {
-  border-color: var(--sp-text) !important;
-  transform: translateY(-1px) !important;
-}
-#sp-widget-root .sp-fab:active { cursor: grabbing !important; transform: scale(0.97) !important; }
+#sp-widget-root .sp-fab:hover { border-color: var(--sp-text) !important; }
+#sp-widget-root .sp-fab:active { cursor: grabbing !important; }
 #sp-widget-root .sp-fab-dot {
   position: absolute !important;
   top: 5px !important;
@@ -101,34 +97,20 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
 #sp-widget-root .sp-fab-dot.alert { background: var(--sp-err) !important; }
 
 #sp-widget-root .sp-panel {
-  display: none !important;
-  position: fixed !important;
-  top: 50% !important;
-  left: 50% !important;
-  transform: translate(-50%, -50%) !important;
-  width: 660px !important;
-  max-width: calc(100vw - 24px) !important;
-  max-height: 84vh !important;
+  width: 680px !important;
+  max-width: 100% !important;
+  max-height: 82vh !important;
   background: var(--sp-bg) !important;
   border-radius: 6px !important;
   box-shadow: var(--sp-shadow) !important;
   color: var(--sp-text) !important;
+  display: flex !important;
   flex-direction: column !important;
   overflow: hidden !important;
-  pointer-events: auto !important;
-  z-index: 100001 !important;
-}
-#sp-widget-root .sp-panel.sp-open {
-  display: flex !important;
-  animation: spCodexIn 0.14s ease-out !important;
-}
-@keyframes spCodexIn {
-  from { opacity: 0; transform: translate(-50%, -48%) scale(0.99); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 
 #sp-widget-root .sp-hd {
-  height: 46px !important;
+  height: 48px !important;
   padding: 0 16px !important;
   background: var(--sp-bg) !important;
   border-bottom: 1px solid var(--sp-border) !important;
@@ -143,8 +125,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   align-items: center !important;
   gap: 8px !important;
   font-weight: 600 !important;
-  font-size: 13px !important;
-  letter-spacing: -0.01em !important;
+  font-size: 14px !important;
   color: var(--sp-text) !important;
 }
 #sp-widget-root .sp-hd-r { display: flex !important; align-items: center !important; gap: 8px !important; }
@@ -152,7 +133,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
 #sp-widget-root .sp-seg {
   display: inline-flex !important;
   align-items: center !important;
-  background: var(--sp-surface-2) !important;
+  background: var(--sp-surface) !important;
   border: 1px solid var(--sp-border) !important;
   border-radius: 5px !important;
   padding: 2px !important;
@@ -161,38 +142,38 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
 #sp-widget-root .sp-seg-btn {
   border: none !important;
   background: transparent !important;
-  color: var(--sp-muted) !important;
+  color: var(--sp-subtle) !important;
   border-radius: 3px !important;
-  padding: 3px 9px !important;
-  font-size: 11px !important;
+  padding: 4px 10px !important;
+  font-size: 12px !important;
   font-weight: 500 !important;
   font-variant-numeric: tabular-nums !important;
   cursor: pointer !important;
-  line-height: 1.3 !important;
+  line-height: 1.25 !important;
 }
 #sp-widget-root .sp-seg-btn:hover { color: var(--sp-text) !important; }
 #sp-widget-root .sp-seg-btn.active {
   background: var(--sp-bg) !important;
   color: var(--sp-text) !important;
   font-weight: 600 !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12) !important;
 }
 
 #sp-widget-root .sp-icon-btn {
-  height: 26px !important;
-  padding: 0 8px !important;
+  height: 28px !important;
+  padding: 0 10px !important;
   border: 1px solid var(--sp-border) !important;
   background: var(--sp-bg) !important;
   color: var(--sp-muted) !important;
   border-radius: 5px !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 500 !important;
   cursor: pointer !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
 }
-#sp-widget-root .sp-icon-btn:hover { color: var(--sp-text) !important; border-color: var(--sp-muted) !important; }
+#sp-widget-root .sp-icon-btn:hover { color: var(--sp-text) !important; background: var(--sp-surface) !important; }
 
 #sp-widget-root .sp-body {
   padding: 14px 16px !important;
@@ -204,7 +185,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   min-height: 0 !important;
   background: var(--sp-surface) !important;
 }
-#sp-widget-root .sp-body::-webkit-scrollbar { width: 5px !important; }
+#sp-widget-root .sp-body::-webkit-scrollbar { width: 6px !important; }
 #sp-widget-root .sp-body::-webkit-scrollbar-thumb { background: var(--sp-border) !important; border-radius: 2px !important; }
 
 #sp-widget-root .sp-kpis {
@@ -214,6 +195,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   border: 1px solid var(--sp-border) !important;
   border-radius: 5px !important;
   overflow: hidden !important;
+  flex-shrink: 0 !important;
 }
 #sp-widget-root .sp-kpi {
   padding: 10px 14px !important;
@@ -234,6 +216,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   border: 1px solid var(--sp-border) !important;
   border-radius: 5px !important;
   overflow: hidden !important;
+  flex-shrink: 0 !important;
 }
 #sp-widget-root .sp-card-top {
   padding: 10px 14px !important;
@@ -248,12 +231,13 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
   font-size: 11px !important;
   color: var(--sp-subtle) !important;
+  font-weight: 500 !important;
 }
 #sp-widget-root .sp-canvas-wrap {
   padding: 10px 14px !important;
   background: var(--sp-chart) !important;
 }
-#sp-widget-root canvas { width: 100% !important; height: 170px !important; display: block !important; cursor: crosshair !important; }
+#sp-widget-root canvas { display: block !important; cursor: crosshair !important; }
 #sp-widget-root .sp-card-legend {
   padding: 8px 14px !important;
   border-top: 1px solid var(--sp-border-soft) !important;
@@ -272,11 +256,11 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   display: none; position: fixed; z-index: 100010; pointer-events: none;
   background: #09090b; color: #fafafa; border: 1px solid #27272a;
   border-radius: 5px; padding: 7px 10px; font-size: 11px; line-height: 1.5;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
   font-variant-numeric: tabular-nums;
 }
 #sp-widget-root .sp-ft {
-  height: 44px !important;
+  height: 46px !important;
   padding: 0 16px !important;
   background: var(--sp-bg) !important;
   border-top: 1px solid var(--sp-border) !important;
@@ -297,7 +281,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   border-radius: 4px !important;
   font-weight: 500 !important;
 }
-#sp-widget-root .sp-gh:hover { color: var(--sp-text) !important; background: var(--sp-surface-2) !important; }
+#sp-widget-root .sp-gh:hover { color: var(--sp-text) !important; background: var(--sp-surface) !important; }
 #sp-widget-root .sp-full-btn {
   display: inline-flex !important;
   align-items: center !important;
@@ -309,7 +293,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   border: 1px solid var(--sp-btn-bg) !important;
   color: var(--sp-btn-fg) !important;
   font-size: 12px !important;
-  font-weight: 500 !important;
+  font-weight: 600 !important;
   text-decoration: none !important;
   cursor: pointer !important;
 }
@@ -319,9 +303,9 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
 .sp-admin-inline-card {
   --sp-adm-bg: #111318;
   --sp-adm-surface: #181b22;
-  --sp-adm-border: #272a33;
+  --sp-adm-border: #2e323d;
   --sp-adm-text: #f4f4f5;
-  --sp-adm-muted: #a1a1aa;
+  --sp-adm-muted: #d4d4d8;
   --sp-adm-btn-bg: #f4f4f5;
   --sp-adm-btn-fg: #09090b;
   margin: 12px 0; padding: 12px; border-radius: 5px;
@@ -332,11 +316,11 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
 }
 .sp-admin-inline-card.sp-light {
   --sp-adm-bg: #ffffff;
-  --sp-adm-surface: #fafafa;
-  --sp-adm-border: #e4e4e7;
+  --sp-adm-surface: #f4f4f5;
+  --sp-adm-border: #d4d4d8;
   --sp-adm-text: #09090b;
-  --sp-adm-muted: #52525b;
-  --sp-adm-btn-bg: #18181b;
+  --sp-adm-muted: #27272a;
+  --sp-adm-btn-bg: #09090b;
   --sp-adm-btn-fg: #ffffff;
 }
 .sp-admin-inline-card input, .sp-admin-inline-card select {
@@ -430,8 +414,8 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       if (!hit) break;
     }
     return {
-      left: Math.max(12, Math.min(w - 56, l)),
-      top: Math.max(12, Math.min(h - 56, t)),
+      left: Math.round(Math.max(12, Math.min(w - 56, l))),
+      top: Math.round(Math.max(12, Math.min(h - 56, t))),
     };
   }
 
@@ -445,44 +429,45 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       root = document.createElement("div");
       root.id = "sp-widget-root";
       root.innerHTML =
-        '<div class="sp-scrim" id="spScrim"></div>' +
         '<button type="button" class="sp-fab" id="spFabBtn" data-km-fab="true" data-km-fab-id="smokeping-widget" title="SmokePing 延迟与抖动监控">' +
-          '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+          '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
             '<path d="M2 12h3l2.5-6 4 12 3-8 2.5 2H22"/>' +
           '</svg>' +
           '<span class="sp-fab-dot" id="spFabDot"></span>' +
         '</button>' +
-        '<div class="sp-panel" id="spPanel">' +
-          '<div class="sp-hd">' +
-            '<div class="sp-hd-l">' +
-              '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l2.5-6 4 12 3-8 2.5 2H22"/></svg>' +
-              '<span>SmokePing 延迟与抖动</span>' +
-            '</div>' +
-            '<div class="sp-hd-r">' +
-              '<div class="sp-seg">' +
-                '<button type="button" class="sp-seg-btn" data-range="3h">3h</button>' +
-                '<button type="button" class="sp-seg-btn active" data-range="30h">30h</button>' +
-                '<button type="button" class="sp-seg-btn" data-range="10d">10d</button>' +
-                '<button type="button" class="sp-seg-btn" data-range="400d">400d</button>' +
+        '<div class="sp-overlay" id="spOverlay">' +
+          '<div class="sp-panel" id="spPanel">' +
+            '<div class="sp-hd">' +
+              '<div class="sp-hd-l">' +
+                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l2.5-6 4 12 3-8 2.5 2H22"/></svg>' +
+                '<span>SmokePing 延迟与抖动</span>' +
               '</div>' +
-              '<button type="button" class="sp-icon-btn" id="spRefreshBtn">刷新</button>' +
-              '<button type="button" class="sp-icon-btn" id="spCloseBtn">✕</button>' +
+              '<div class="sp-hd-r">' +
+                '<div class="sp-seg">' +
+                  '<button type="button" class="sp-seg-btn" data-range="3h">3h</button>' +
+                  '<button type="button" class="sp-seg-btn active" data-range="30h">30h</button>' +
+                  '<button type="button" class="sp-seg-btn" data-range="10d">10d</button>' +
+                  '<button type="button" class="sp-seg-btn" data-range="400d">400d</button>' +
+                '</div>' +
+                '<button type="button" class="sp-icon-btn" id="spRefreshBtn">刷新</button>' +
+                '<button type="button" class="sp-icon-btn" id="spCloseBtn">✕</button>' +
+              '</div>' +
             '</div>' +
-          '</div>' +
-          '<div class="sp-body">' +
-            '<div class="sp-kpis">' +
-              '<div class="sp-kpi"><div class="sp-kpi-l">探测靶点</div><div class="sp-kpi-v" id="spKpiTargets">-</div></div>' +
-              '<div class="sp-kpi"><div class="sp-kpi-l">最新中位延迟</div><div class="sp-kpi-v" id="spKpiMed">-</div></div>' +
-              '<div class="sp-kpi"><div class="sp-kpi-l">链路状态</div><div class="sp-kpi-v" id="spKpiLoss">-</div></div>' +
+            '<div class="sp-body">' +
+              '<div class="sp-kpis">' +
+                '<div class="sp-kpi"><div class="sp-kpi-l">探测靶点</div><div class="sp-kpi-v" id="spKpiTargets">-</div></div>' +
+                '<div class="sp-kpi"><div class="sp-kpi-l">最新中位延迟</div><div class="sp-kpi-v" id="spKpiMed">-</div></div>' +
+                '<div class="sp-kpi"><div class="sp-kpi-l">链路状态</div><div class="sp-kpi-v" id="spKpiLoss">-</div></div>' +
+              '</div>' +
+              '<div id="spCardsList" style="display:flex;flex-direction:column;gap:10px;">加载图表中...</div>' +
             '</div>' +
-            '<div id="spCardsList" style="display:flex;flex-direction:column;gap:10px;">加载图表中...</div>' +
-          '</div>' +
-          '<div class="sp-ft">' +
-            '<a class="sp-gh" href="' + GH_URL + '" target="_blank" rel="noopener" title="访问 GitHub 仓库">' +
-              '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>' +
-              '<span>GitHub</span>' +
-            '</a>' +
-            '<a class="sp-full-btn" href="/api/plugin/smokeping/public.html" target="_blank" rel="noopener">完整图表 ↗</a>' +
+            '<div class="sp-ft">' +
+              '<a class="sp-gh" href="' + GH_URL + '" target="_blank" rel="noopener" title="访问 GitHub 仓库">' +
+                '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>' +
+                '<span>GitHub</span>' +
+              '</a>' +
+              '<a class="sp-full-btn" href="/api/plugin/smokeping/public.html" target="_blank" rel="noopener">完整图表 ↗</a>' +
+            '</div>' +
           '</div>' +
         '</div>' +
         '<div class="sp-tip" id="spTip"></div>';
@@ -515,8 +500,8 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
 
   function bindEvents() {
     var fab = document.getElementById("spFabBtn");
+    var overlay = document.getElementById("spOverlay");
     var panel = document.getElementById("spPanel");
-    var scrim = document.getElementById("spScrim");
     var closeBtn = document.getElementById("spCloseBtn");
     var dragging = false, sx = 0, sy = 0, ol = 0, ot = 0;
 
@@ -531,8 +516,8 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       var dx = e.clientX - sx, dy = e.clientY - sy;
       if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
         dragging = true;
-        var nl = Math.max(12, Math.min(window.innerWidth - 56, ol + dx));
-        var nt = Math.max(12, Math.min(window.innerHeight - 56, ot + dy));
+        var nl = Math.round(Math.max(12, Math.min(window.innerWidth - 56, ol + dx)));
+        var nt = Math.round(Math.max(12, Math.min(window.innerHeight - 56, ot + dy)));
         fab.style.setProperty("left", nl + "px", "important");
         fab.style.setProperty("top", nt + "px", "important");
       }
@@ -542,14 +527,14 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       try { fab.releasePointerCapture(e.pointerId); } catch (err) {}
       if (dragging) {
         var rc = fab.getBoundingClientRect();
-        try { localStorage.setItem(POS_KEY, JSON.stringify({ left: rc.left, top: rc.top })); } catch (err) {}
+        try { localStorage.setItem(POS_KEY, JSON.stringify({ left: Math.round(rc.left), top: Math.round(rc.top) })); } catch (err) {}
       } else {
         togglePanel();
       }
     };
 
     closeBtn.onclick = function () { closePanel(); };
-    scrim.onclick = function () { closePanel(); };
+    overlay.onclick = function (e) { if (e.target === overlay) closePanel(); };
     document.getElementById("spRefreshBtn").onclick = function () { loadAllCharts(); };
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && isOpen) closePanel(); });
 
@@ -565,18 +550,14 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   function openPanel() {
     isOpen = true;
     try { window.dispatchEvent(new CustomEvent("km:floating-card-open", { detail: { sourceId: "smokeping-widget" } })); } catch (e) {}
-    var s = document.getElementById("spScrim");
-    var p = document.getElementById("spPanel");
-    if (s) s.classList.add("sp-open");
-    if (p) p.classList.add("sp-open");
+    var ov = document.getElementById("spOverlay");
+    if (ov) ov.classList.add("sp-open");
     loadAllCharts();
   }
   function closePanel() {
     isOpen = false;
-    var s = document.getElementById("spScrim");
-    var p = document.getElementById("spPanel");
-    if (s) s.classList.remove("sp-open");
-    if (p) p.classList.remove("sp-open");
+    var ov = document.getElementById("spOverlay");
+    if (ov) ov.classList.remove("sp-open");
     var tip = document.getElementById("spTip");
     if (tip) tip.style.display = "none";
   }
@@ -622,6 +603,11 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
           if (n.latest && n.latest.loss_pct >= 20) alertPairs++;
         }
       }
+      pairs.sort(function (a, b) {
+        var ha = a.node && a.node.latest ? 1 : 0;
+        var hb = b.node && b.node.latest ? 1 : 0;
+        return hb - ha;
+      });
 
       document.getElementById("spKpiTargets").textContent = targets.length + " 目标 / " + pairs.length + " 链路";
       document.getElementById("spKpiMed").textContent = latestMeds.length ? (Math.min.apply(null, latestMeds).toFixed(1) + "~" + Math.max.apply(null, latestMeds).toFixed(1) + " ms") : "-";
@@ -671,23 +657,27 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   }
 
   function drawCanvas(cv, buckets, rd, serverTime) {
+    var wrap = cv.parentElement;
+    var availW = wrap ? (wrap.clientWidth - 28) : 560;
+    var W = Math.max(280, Math.floor(availW));
+    var H = 172;
     var dpr = window.devicePixelRatio || 1;
-    var rc = cv.getBoundingClientRect();
-    var W = Math.max(260, Math.floor(rc.width));
-    var H = 170;
-    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + "px";
+    cv.style.height = H + "px";
+    cv.width = Math.round(W * dpr);
+    cv.height = Math.round(H * dpr);
     var ctx = cv.getContext("2d");
-    ctx.scale(dpr, dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     var root = document.getElementById("sp-widget-root");
     var cs = getComputedStyle(root);
     ctx.fillStyle = cs.getPropertyValue("--sp-chart").trim();
     ctx.fillRect(0, 0, W, H);
     var gridC = cs.getPropertyValue("--sp-grid").trim();
-    var mutedC = cs.getPropertyValue("--sp-muted").trim();
+    var textC = cs.getPropertyValue("--sp-subtle").trim();
     var smokeRgb = cs.getPropertyValue("--sp-smoke").trim();
 
-    var padL = 44, padR = 10, padT = 10, padB = 20;
+    var padL = 48, padR = 10, padT = 16, padB = 20;
     var plotW = W - padL - padR, plotH = H - padT - padB;
     var winSec = rd.window_sec || 108000;
     var endTs = serverTime || Math.floor(Date.now() / 1000);
@@ -695,8 +685,8 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
 
     if (!buckets || !buckets.length) {
       ctx.strokeStyle = gridC;
-      ctx.strokeRect(Math.round(padL) + 0.5, Math.round(padT) + 0.5, Math.round(plotW), Math.round(plotH));
-      ctx.fillStyle = mutedC;
+      ctx.strokeRect(padL + 0.5, padT + 0.5, plotW, plotH);
+      ctx.fillStyle = textC;
       ctx.font = "500 12px Inter, -apple-system, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("暂无采样数据，等待节点上报", Math.round(padL + plotW / 2), Math.round(padT + plotH / 2 + 4));
@@ -716,27 +706,31 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
     var xOf = function (ts) { return padL + ((ts - startTs) / Math.max(1, winSec)) * plotW; };
     var yOf = function (v) { return padT + plotH - (Math.min(yMax, Math.max(0, v)) / yMax) * plotH; };
 
-    ctx.strokeStyle = gridC; ctx.fillStyle = mutedC; ctx.font = "10px ui-monospace, monospace"; ctx.textAlign = "right";
+    ctx.strokeStyle = gridC;
+    ctx.lineWidth = 1;
+    ctx.fillStyle = textC;
+    ctx.font = "500 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.textAlign = "right";
     for (var g = 0; g <= 3; g++) {
-      var val = (yMax * g) / 3, y = Math.round(yOf(val)) + 0.5;
+      var val = (yMax * g) / 3, y = Math.floor(yOf(val)) + 0.5;
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-      ctx.fillText(Math.round(val) + "ms", padL - 5, y + 3);
+      ctx.fillText(Math.round(val) + "ms", padL - 6, y + 4);
     }
 
     var stepPx = Math.max(2, ((rd.step_sec || 300) / winSec) * plotW);
     for (var s = 0; s < buckets.length; s++) {
       var bk = buckets[s], x = xOf(bk.ts);
       if (bk.loss_pct >= 99.5) {
-        ctx.fillStyle = "rgba(220,38,38,0.18)";
+        ctx.fillStyle = "rgba(220,38,38,0.22)";
         ctx.fillRect(x - stepPx / 2, padT, stepPx, plotH);
       }
       ctx.fillStyle = lossColor(bk.loss_pct);
-      ctx.fillRect(x - stepPx / 2, padT, Math.max(1.5, stepPx), 3);
+      ctx.fillRect(x - stepPx / 2, 6, Math.max(2, stepPx), 3);
     }
 
     var maxGap = Math.max(180, (rd.step_sec || 300) * 3.5);
     for (var band = 0; band < 10; band++) {
-      ctx.fillStyle = "rgba(" + smokeRgb + "," + (0.045 + (band / 10) * 0.04).toFixed(3) + ")";
+      ctx.fillStyle = "rgba(" + smokeRgb + "," + (0.075 + (band / 10) * 0.065).toFixed(3) + ")";
       var run = [];
       var flush = function () {
         if (!run.length) return;
@@ -757,7 +751,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       flush();
     }
 
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 2;
     for (var i = 1; i < buckets.length; i++) {
       var prev = buckets[i - 1], cur = buckets[i];
       if (prev.median === null || cur.median === null || cur.ts - prev.ts > maxGap) continue;
@@ -831,7 +825,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
             '<a class="sp-admin-inline-btn ghost" href="/api/plugin/smokeping/public.html" target="_blank" rel="noopener">查看烟雾图 ↗</a>' +
           '</div>' +
         '</div>' +
-        '<div id="spInlineList" style="margin-bottom:10px;opacity:0.9;">加载靶点列表中...</div>' +
+        '<div id="spInlineList" style="margin-bottom:10px;">加载靶点列表中...</div>' +
         '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">' +
           '<select id="spInMode"><option value="manual">目标类型: 手动地址</option><option value="node">目标类型: 选择节点</option></select>' +
           '<input id="spInName" placeholder="展示别名 (选填，不公开IP)" />' +
@@ -844,7 +838,7 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
         '<div id="spInNodes" style="margin:8px 0;display:flex;flex-wrap:wrap;gap:6px;"></div>' +
         '<div style="display:flex;justify-content:space-between;align-items:center;">' +
           '<button type="button" class="sp-admin-inline-btn" id="spInAddBtn">+ 添加靶点</button>' +
-          '<a href="' + GH_URL + '" target="_blank" rel="noopener" style="font-size:11px;opacity:0.75;color:inherit;">GitHub ↗</a>' +
+          '<a href="' + GH_URL + '" target="_blank" rel="noopener" style="font-size:11px;opacity:0.85;color:inherit;">GitHub ↗</a>' +
         '</div>';
 
       var anchor = dlg.querySelector("form") || dlg.lastElementChild || dlg;

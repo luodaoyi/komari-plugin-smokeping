@@ -23,23 +23,23 @@
     color-scheme: dark;
   }
   html.light {
-    --bg: #fafafa;
+    --bg: #f4f4f5;
     --panel: #ffffff;
-    --panel-2: #f4f4f5;
-    --border: #e4e4e7;
-    --border-soft: #f4f4f5;
+    --panel-2: #e4e4e7;
+    --border: #d4d4d8;
+    --border-soft: #e4e4e7;
     --text: #09090b;
-    --muted: #52525b;
-    --subtle: #71717a;
-    --btn-bg: #18181b;
+    --muted: #27272a;
+    --subtle: #52525b;
+    --btn-bg: #09090b;
     --btn-fg: #ffffff;
     --accent: #16a34a;
     --chart-bg: #ffffff;
-    --grid: rgba(113, 113, 122, 0.15);
+    --grid: rgba(82, 82, 91, 0.18);
     --smoke-rgb: 24, 24, 27;
     color-scheme: light;
   }
-  * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+  * { box-sizing: border-box; }
   body {
     margin: 0;
     font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", Roboto, sans-serif;
@@ -419,24 +419,26 @@ function renderNodeTabs() {
 
 function drawSmokeChart(canvas, rangeKey, rangeData, serverTime) {
   const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.getBoundingClientRect();
-  const W = Math.max(300, Math.floor(rect.width));
+  const parent = canvas.parentElement;
+  const W = Math.max(300, Math.floor((parent ? parent.clientWidth - 28 : canvas.getBoundingClientRect().width)));
   const H = 220;
-  canvas.width = W * dpr;
-  canvas.height = H * dpr;
+  canvas.style.width = W + "px";
+  canvas.style.height = H + "px";
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
   const ctx = canvas.getContext("2d");
-  ctx.scale(dpr, dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   const cs = getComputedStyle(document.documentElement);
   const bg = cs.getPropertyValue("--chart-bg").trim();
   const gridColor = cs.getPropertyValue("--grid").trim();
-  const mutedColor = cs.getPropertyValue("--muted").trim();
+  const mutedColor = cs.getPropertyValue("--subtle").trim();
   const smokeRgb = cs.getPropertyValue("--smoke-rgb").trim();
 
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  const padL = 48, padR = 14, padT = 14, padB = 26;
+  const padL = 48, padR = 14, padT = 18, padB = 26;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
   const buckets = rangeData?.buckets || [];
@@ -502,12 +504,12 @@ function drawSmokeChart(canvas, rangeKey, rangeData, serverTime) {
       ctx.fillRect(x - stepPx / 2, padT, stepPx, plotH);
     }
     ctx.fillStyle = lossColor(b.loss_pct);
-    ctx.fillRect(x - stepPx / 2, padT, Math.max(1.5, stepPx), 3);
+    ctx.fillRect(x - stepPx / 2, 7, Math.max(2, stepPx), 3);
   }
 
   const bands = [];
   for (let k = 0; k < 10; k++) {
-    const alpha = 0.045 + (k / 10) * 0.04;
+    const alpha = 0.075 + (k / 10) * 0.065;
     bands.push({ lo: k, hi: 20 - k, alpha });
   }
 
