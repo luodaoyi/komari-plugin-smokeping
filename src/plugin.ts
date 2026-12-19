@@ -24,6 +24,7 @@ import { buildBucketFromRtts, computeRangeLegend } from "./stats";
 import { ProbeType, RRA_CONFIG, RangeKey, SmokeStore, SmokeTarget } from "./store";
 import { renderSmokeSvg } from "./svg";
 import { SMOKEPING_WIDGET_HTML } from "./widget";
+import { syncNativeFallbackOnce } from "./native_compat";
 
 declare const require: (name: string) => any;
 const path = require("path");
@@ -219,7 +220,7 @@ definePlugin({
 
     // 2. 健康检查
     server.route("GET", "/api/plugin/smokeping/health", (_req, res) => {
-      jsonResponse(res, { ok: true, plugin: "smokeping", version: "0.2.8", time: Math.floor(Date.now() / 1000) });
+      jsonResponse(res, { ok: true, plugin: "smokeping", version: "0.3.0", time: Math.floor(Date.now() / 1000) });
     });
 
     // 2.5 直接渲染 SVG 图片（可直接用于 <img> 标签或下载）
@@ -455,15 +456,24 @@ definePlugin({
         body.node_uuids = cfg.default_nodes.map(String);
       }
       const saved = getStore().upsertTarget(body);
+      runNativeSync(24).catch(() => {});
       jsonResponse(res, { ok: true, target: saved });
     });
 
     // 9. 管理端：删除靶点
-    server.route("DELETE", "/api/plugin/smokeping/admin/targets", (req, res) => {
+    server.route("DELETE", "/api/plugin/smokeping/admin/targets", async (req, res) => {
       if (!isAdmin(req)) return jsonResponse(res, { ok: false, error: "admin required" }, 403);
       const id = String(req.query.id || "").trim();
       if (!id) return jsonResponse(res, { ok: false, error: "id is required" }, 400);
+      const existing = getStore().getTargetById(id);
       const removed = getStore().deleteTarget(id, req.query.keep_data !== "1");
+      if (removed && existing?.native_owned && existing.native_task_id) {
+        try {
+          await server.call("admin:deletePingTask", { id: [existing.native_task_id] });
+        } catch {
+          // ignore cleanup failure
+        }
+      }
       jsonResponse(res, { ok: removed });
     });
 
@@ -513,10 +523,37 @@ definePlugin({
       return { ok: true, range, legend: computeRangeLegend(buckets), buckets };
     });
 
-    // 12. 定时维护：刷新状态检查（实际归档随每次入库实时滚动）
-    server.cron("*/15 * * * *", () => {
-      // 保持调度保活，可扩展周期性健康巡检
+    let syncInFlight = false;
+    async function runNativeSync(hoursBack: number) {
+      if (syncInFlight) return;
+      syncInFlight = true;
+      try {
+        const cfg = await server.getConfig<Record<string, unknown>>().catch((): Record<string, unknown> => ({}));
+        if (cfg.compat_native_ping === false) return;
+        const nodesMap = await fetchNodesMap();
+        await syncNativeFallbackOnce({
+          rpc: server,
+          store: getStore(),
+          nodesMap,
+          resolveTarget: resolveTargetForProbe,
+          hoursBack,
+        });
+      } catch {
+        // ignore fallback sync errors
+      } finally {
+        syncInFlight = false;
+      }
+    }
+
+    // 12. 每分钟同步原版 Agent 的 Komari 原生 Ping 记录（与 20 连发平滑共存）
+    server.cron("* * * * *", () => {
+      runNativeSync(1).catch(() => {});
     });
+
+    // 启动 2 秒后立刻回填最近 24 小时原生历史记录，装完插件立即可出图
+    setTimeout(() => {
+      runNativeSync(24).catch(() => {});
+    }, 2000);
 
     // 13. 注入现代化悬浮 GUI 小组件（前台展示）+ 后台设置弹窗内嵌管理
     try {

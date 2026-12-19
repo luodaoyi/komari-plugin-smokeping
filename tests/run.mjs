@@ -5,6 +5,7 @@ import path from "node:path";
 import { buildBucketFromRtts, computeRangeLegend, mergeBuckets } from "../src/stats.ts";
 import { SmokeStore } from "../src/store.ts";
 import { renderSmokeSvg } from "../src/svg.ts";
+import { syncNativeFallbackOnce, toNativePingSpec } from "../src/native_compat.ts";
 
 // 1. 统计数学单测：20 包样本 + 丢包 + 21 阶分位数
 {
@@ -113,5 +114,76 @@ import { renderSmokeSvg } from "../src/svg.ts";
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 }
+
+// 5. 原版 Komari Agent 降级兼容单测（复用已有原生任务 + 补充客户端 + 不覆盖 20 连发高精度数据）
+await (async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "komari-sp-compat-"));
+  try {
+    assert.deepEqual(toNativePingSpec("2406:da18::1", "icmp6", 0), { type: "icmp", target: "[2406:da18::1]" });
+    assert.deepEqual(toNativePingSpec("1.1.1.1", "tcp", 443), { type: "tcp", target: "1.1.1.1:443" });
+
+    const store = new SmokeStore(tmpDir);
+    const t = store.upsertTarget({
+      name: "AWS SG IPv6",
+      host: "2406:da18:b16:8a00:5e53:95f8:1681:5177",
+      probe_type: "icmp6",
+      node_uuids: ["n-old", "n-zig"],
+    });
+    const tsNow = Math.floor(Date.now() / 60000) * 60;
+    // n-zig 上报了 20 连发高精度桶
+    store.ingestBucket(t.id, "n-zig", buildBucketFromRtts(tsNow, Array(20).fill(66.12), 20, 0), true);
+
+    const nativeTasks: any[] = [
+      { id: 15, name: "aws-sg-v6", type: "icmp", target: "[2406:da18:b16:8a00:5e53:95f8:1681:5177]", interval: 60, clients: ["n-zig"] },
+    ];
+    let edited = false;
+    const fakeRpc = {
+      async call(method: string, params?: any) {
+        if (method === "admin:getAllPingTasks") return nativeTasks;
+        if (method === "admin:editPingTask") {
+          edited = true;
+          nativeTasks[0] = params.tasks[0];
+          return null;
+        }
+        if (method === "public:getPingRecords") {
+          return {
+            records: [
+              { task_id: 15, time: new Date(tsNow * 1000).toISOString(), value: 64, client: "n-old" },
+              { task_id: 15, time: new Date((tsNow - 60) * 1000).toISOString(), value: -1, client: "n-old" },
+              { task_id: 15, time: new Date(tsNow * 1000).toISOString(), value: 999, client: "n-zig" },
+            ],
+          };
+        }
+        return null;
+      },
+    };
+
+    const res = await syncNativeFallbackOnce({
+      rpc: fakeRpc,
+      store,
+      nodesMap: { "n-old": { uuid: "n-old", name: "Stock" }, "n-zig": { uuid: "n-zig", name: "Zig20" } },
+      resolveTarget: (tg) => ({ host: tg.host, probeType: tg.probe_type }),
+      hoursBack: 24,
+      nowSec: tsNow,
+    });
+
+    assert.equal(edited, true, "missing stock client should be appended to matching native ping task");
+    assert.ok(nativeTasks[0].clients.includes("n-old"));
+    assert.equal(res.syncedTasks, 1);
+
+    const oldSeries = store.queryRange(t.id, "n-old", "3h", tsNow);
+    assert.equal(oldSeries.length, 2);
+    assert.equal(oldSeries[0].loss_pct, 100);
+    assert.equal(oldSeries[1].median, 64);
+    assert.equal(oldSeries[1].pings, 1);
+
+    const zigSeries = store.queryRange(t.id, "n-zig", "3h", tsNow);
+    assert.equal(zigSeries.length, 1);
+    assert.equal(zigSeries[0].pings, 20);
+    assert.equal(zigSeries[0].median, 66.12, "native fallback must never overwrite 20-burst bucket");
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+})();
 
 console.log("ALL_SMOKEPING_PLUGIN_TESTS_PASSED");

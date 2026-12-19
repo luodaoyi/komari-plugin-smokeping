@@ -405,7 +405,8 @@ function renderNodeTabs() {
   if (!selectedNodeUuid && nodes.length) selectedNodeUuid = nodes[0].uuid;
   tabsEl.innerHTML = nodes.map((n) => {
     const active = n.uuid === selectedNodeUuid ? "active" : "";
-    const latestTxt = n.latest && n.latest.median !== null ? ` (${n.latest.median}ms)` : "";
+    const modeTag = n.latest && n.latest.pings === 1 ? " · 原生" : "";
+    const latestTxt = n.latest && n.latest.median !== null ? ` (${n.latest.median}ms${modeTag})` : "";
     return `<button class="node-tab ${active}" data-uuid="${escapeHtml(n.uuid)}">${escapeHtml(n.region || "")} ${escapeHtml(n.name)}${latestTxt}</button>`;
   }).join("");
   tabsEl.querySelectorAll(".node-tab").forEach((btn) => {

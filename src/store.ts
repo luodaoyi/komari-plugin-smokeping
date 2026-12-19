@@ -37,6 +37,8 @@ export interface SmokeTarget {
   timeout_ms: number;
   node_uuids: string[];
   enabled: boolean;
+  native_task_id?: number;
+  native_owned?: boolean;
   created_at: number;
   updated_at: number;
 }
@@ -166,6 +168,8 @@ export class SmokeStore {
         ? Array.from(new Set(input.node_uuids.map((x) => String(x).trim()).filter(Boolean)))
         : prev?.node_uuids || [],
       enabled: typeof input.enabled === "boolean" ? input.enabled : (prev ? prev.enabled : true),
+      native_task_id: input.native_task_id ?? prev?.native_task_id,
+      native_owned: input.native_owned ?? prev?.native_owned,
       created_at: prev?.created_at || now,
       updated_at: now,
     };
@@ -295,6 +299,27 @@ export class SmokeStore {
       this.flushSeries(targetId, nodeUuid);
     }
     return arc;
+  }
+
+  /**
+   * 写入原版 Agent 降级单包桶：绝不覆盖同槽位的高精度多包（pings > 1）突发数据，且无变化不写盘
+   */
+  ingestNativeBucket(targetId: string, nodeUuid: string, rawBucket: SmokeBucket, flush = true): boolean {
+    const arc = this.loadSeries(targetId, nodeUuid);
+    const ts1m = Math.floor(rawBucket.ts / 60) * 60;
+    const existing = arc.r1m.find((b) => b.ts === ts1m);
+    if (existing) {
+      if (existing.pings > 1) return false;
+      if (
+        existing.pings === rawBucket.pings &&
+        existing.loss === rawBucket.loss &&
+        existing.median === rawBucket.median
+      ) {
+        return false;
+      }
+    }
+    this.ingestBucket(targetId, nodeUuid, { ...rawBucket, ts: ts1m }, flush);
+    return true;
   }
 
   flushSeries(targetId: string, nodeUuid: string): void {

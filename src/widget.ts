@@ -620,12 +620,13 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
 
       listEl.innerHTML = pairs.map(function (p, idx) {
         var cid = "spCv_" + idx;
+        var modeTxt = (p.node.latest && p.node.latest.pings === 1) ? "原生兼容 · 1包" : (p.target.pings + "包突发");
         return '<div class="sp-chart-card">' +
           '<div class="sp-card-top">' +
             '<div class="sp-card-title">' + esc(p.target.name) + ' · ' + esc((p.node.region || "") + " " + p.node.name) + '</div>' +
             '<div style="display:flex;align-items:center;gap:8px;">' +
               '<button type="button" class="sp-icon-btn" id="spReset_' + idx + '" style="display:none;height:22px;padding:0 7px;font-size:11px;">重置缩放</button>' +
-              '<div class="sp-card-meta">' + esc(p.target.probe_type.toUpperCase()) + ' · ' + p.target.step_sec + 's × ' + p.target.pings + '包</div>' +
+              '<div class="sp-card-meta">' + esc(p.target.probe_type.toUpperCase()) + ' · ' + p.target.step_sec + 's · ' + modeTxt + '</div>' +
             '</div>' +
           '</div>' +
           '<div class="sp-canvas-wrap"><canvas id="' + cid + '"></canvas></div>' +

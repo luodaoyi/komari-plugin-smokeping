@@ -13,7 +13,7 @@
   },
   "author": "luodaoyi",
   "url": "https://github.com/luodaoyi/komari-plugin-smokeping",
-  "version": "0.2.8",
+  "version": "0.3.0",
   "komari": ">=1.6.0",
   "entry": "script.js",
   "icon": "assets/icon.svg",
@@ -134,6 +134,21 @@
         },
         "type": "number",
         "default": 30
+      },
+      {
+        "key": "compat_native_ping",
+        "name": {
+          "zh_CN": "兼容原版 Agent（自动降级采集 Komari 原生延迟记录）",
+          "zh-CN": "兼容原版 Agent（自动降级采集 Komari 原生延迟记录）",
+          "en": "Compat Native Agent Fallback"
+        },
+        "type": "switch",
+        "default": true,
+        "help": {
+          "zh_CN": "开启后，未升级突发探针的原版 Go / Zig Agent 会自动通过 Komari 原生 Ping 任务采集并出图；升级到 20 连发探针后自动优先使用高精度烟雾分布数据。",
+          "zh-CN": "开启后，未升级突发探针的原版 Go / Zig Agent 会自动通过 Komari 原生 Ping 任务采集并出图；升级到 20 连发探针后自动优先使用高精度烟雾分布数据。",
+          "en": "Automatically collect Komari native ping records for stock agents; 20-ping burst reports take precedence once upgraded."
+        }
       },
       {
         "key": "inject_nav",
