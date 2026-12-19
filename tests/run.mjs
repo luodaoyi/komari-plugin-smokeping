@@ -133,12 +133,12 @@ await (async () => {
     // n-zig 上报了 20 连发高精度桶
     store.ingestBucket(t.id, "n-zig", buildBucketFromRtts(tsNow, Array(20).fill(66.12), 20, 0), true);
 
-    const nativeTasks: any[] = [
+    const nativeTasks = [
       { id: 15, name: "aws-sg-v6", type: "icmp", target: "[2406:da18:b16:8a00:5e53:95f8:1681:5177]", interval: 60, clients: ["n-zig"] },
     ];
     let edited = false;
     const fakeRpc = {
-      async call(method: string, params?: any) {
+      async call(method, params) {
         if (method === "admin:getAllPingTasks") return nativeTasks;
         if (method === "admin:editPingTask") {
           edited = true;
