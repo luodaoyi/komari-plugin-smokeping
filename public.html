@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SmokePing 烟雾延迟监控</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #111827;
+    --panel-2: #1e293b;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --chart-bg: #0b1220;
+    --grid: rgba(148, 163, 184, 0.14);
+    --smoke-rgb: 203, 213, 225;
+    --median: #22c55e;
+  }
+  body.classic {
+    --bg: #f1f5f9;
+    --panel: #ffffff;
+    --panel-2: #f8fafc;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --chart-bg: #f8fafc;
+    --grid: rgba(100, 116, 139, 0.22);
+    --smoke-rgb: 15, 23, 42;
+    --median: #16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); display: flex; min-height: 100vh;
+  }
+  aside {
+    width: 270px; flex-shrink: 0; background: var(--panel); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 14px;
+  }
+  main { flex: 1; padding: 16px 20px; overflow-y: auto; max-width: 1440px; }
+  .brand { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: .2px; }
+  .btn {
+    border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+    border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; text-decoration: none;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .group-title {
+    font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 700;
+    margin: 12px 0 6px; padding-left: 4px;
+  }
+  .target-item {
+    padding: 8px 10px; border-radius: 8px; cursor: pointer; margin-bottom: 4px;
+    border: 1px solid transparent; transition: .12s;
+  }
+  .target-item:hover { background: var(--panel-2); }
+  .target-item.active { background: var(--panel-2); border-color: var(--accent); }
+  .target-name { font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+  .target-host { font-size: 11px; color: var(--muted); margin-top: 2px; word-break: break-all; }
+  .pill { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: rgba(56,189,248,.16); color: var(--accent); }
+  .topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 14px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px;
+  }
+  .node-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .node-tab {
+    padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--panel-2); color: var(--text); font-size: 12px; cursor: pointer;
+  }
+  .node-tab.active { border-color: var(--accent); background: rgba(56,189,248,.15); color: var(--accent); font-weight: 600; }
+  .loss-bar-legend {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 11px; color: var(--muted);
+    margin-bottom: 12px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(540px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+    position: relative;
+  }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .card-head h2 { margin: 0; font-size: 14px; }
+  .card-head span { font-size: 11px; color: var(--muted); }
+  canvas { width: 100%; height: 220px; display: block; border-radius: 6px; background: var(--chart-bg); cursor: crosshair; }
+  .legend {
+    margin-top: 8px; font-size: 11px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .legend b { color: var(--text); }
+  .tooltip {
+    position: fixed; pointer-events: none; z-index: 9999; display: none;
+    background: rgba(15,23,42,.95); color: #f8fafc; border: 1px solid #475569;
+    border-radius: 8px; padding: 8px 10px; font-size: 11px; line-height: 1.5; min-width: 190px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.35);
+  }
+  .empty {
+    padding: 40px; text-align: center; color: var(--muted); background: var(--panel);
+    border: 1px dashed var(--border); border-radius: 10px;
+  }
+  @media (max-width: 860px) {
+    body { flex-direction: column; }
+    aside { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">
+    <h1>SmokePing</h1>
+    <div style="display:flex;gap:6px;">
+      <button class="btn" id="themeBtn" title="切换经典白底/暗色主题">切换主题</button>
+      <a class="btn" href="/api/plugins/smokeping/pages/admin.html" title="靶点管理">管理</a>
+    </div>
+  </div>
+  <div id="targetTree" style="flex:1;overflow-y:auto;">加载中...</div>
+  <div style="font-size:11px;color:var(--muted);margin-top:10px;border-top:1px solid var(--border);padding-top:8px;">
+    20 包突发探测 · 400 天 RRA 归档
+  </div>
+</aside>
+<main>
+  <div class="topbar">
+    <div>
+      <div style="font-size:15px;font-weight:700;" id="curTitle">请选择左侧探测靶点</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:2px;" id="curSub">-</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div class="node-tabs" id="nodeTabs"></div>
+      <button class="btn" id="refreshBtn">刷新</button>
+    </div>
+  </div>
+
+  <div class="loss-bar-legend">
+    <span>丢包率色阶：</span>
+    <span><i class="swatch" style="background:#22c55e"></i>0/20 (0%)</span>
+    <span><i class="swatch" style="background:#38bdf8"></i>1/20 (5%)</span>
+    <span><i class="swatch" style="background:#3b82f6"></i>2/20 (10%)</span>
+    <span><i class="swatch" style="background:#a855f7"></i>3/20 (15%)</span>
+    <span><i class="swatch" style="background:#f97316"></i>4–9/20 (20–45%)</span>
+    <span><i class="swatch" style="background:#ef4444"></i>10–19/20 (50–95%)</span>
+    <span><i class="swatch" style="background:#dc2626"></i>20/20 (全丢)</span>
+    <span style="margin-left:auto;">实线 = 中位数(P50) · 烟雾 = 20 包分布阴影</span>
+  </div>
+
+  <div id="chartsArea" class="grid"></div>
+</main>
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+const RANGES = [
+  { key: "3h", title: "最近 3 小时（Last 3 Hours）", desc: "1 分钟原生粒度" },
+  { key: "30h", title: "最近 30 小时（Last 30 Hours）", desc: "5 分钟粒度" },
+  { key: "10d", title: "最近 10 天（Last 10 Days）", desc: "30 分钟粒度" },
+  { key: "400d", title: "最近 400 天（Last 400 Days）", desc: "2 小时粒度" },
+];
+
+let summaryData = null;
+let selectedTargetId = null;
+let selectedNodeUuid = null;
+let lastSeriesResp = null;
+
+function lossColor(lossPct) {
+  if (lossPct <= 0.01) return "#22c55e";
+  if (lossPct <= 5.5) return "#38bdf8";
+  if (lossPct <= 10.5) return "#3b82f6";
+  if (lossPct <= 15.5) return "#a855f7";
+  if (lossPct <= 45.5) return "#f97316";
+  if (lossPct < 99.5) return "#ef4444";
+  return "#dc2626";
+}
+
+function fmtMs(v) {
+  return v === null || v === undefined ? "-" : v.toFixed(1) + " ms";
+}
+
+function fmtTime(ts, rangeKey) {
+  const d = new Date(ts * 1000);
+  const pad = (n) => String(n).padStart(2, "0");
+  if (rangeKey === "3h" || rangeKey === "30h") {
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+  return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:00`;
+}
+
+function fmtFullTime(ts) {
+  const d = new Date(ts * 1000);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+async function apiGet(url) {
+  const r = await fetch(url, { credentials: "include" });
+  const j = await r.json();
+  if (!r.ok || !j.ok) throw new Error(j.error || "请求失败");
+  return j;
+}
+
+function renderSidebar() {
+  const el = document.getElementById("targetTree");
+  const targets = summaryData?.targets || [];
+  if (!targets.length) {
+    el.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:12px;">暂无探测靶点，请点右上角「管理」添加。</div>`;
+    return;
+  }
+  const byGroup = new Map();
+  for (const t of targets) {
+    const g = t.group || "默认分组";
+    if (!byGroup.has(g)) byGroup.set(g, []);
+    byGroup.get(g).push(t);
+  }
+  let html = "";
+  for (const [grp, items] of byGroup.entries()) {
+    html += `<div class="group-title">${escapeHtml(grp)}</div>`;
+    for (const t of items) {
+      const active = t.id === selectedTargetId ? "active" : "";
+      const proto = String(t.probe_type || "icmp").toUpperCase();
+      html += `
+        <div class="target-item ${active}" data-id="${escapeHtml(t.id)}">
+          <div class="target-name">
+            <span>${escapeHtml(t.name)}</span>
+            <span class="pill">${proto}</span>
+          </div>
+          <div class="target-host">${escapeHtml(t.host)}${t.port ? ":" + t.port : ""}</div>
+        </div>
+      `;
+    }
+  }
+  el.innerHTML = html;
+  el.querySelectorAll(".target-item").forEach((node) => {
+    node.addEventListener("click", () => {
+      selectedTargetId = node.dataset.id;
+      const t = targets.find((x) => x.id === selectedTargetId);
+      if (t && t.nodes?.length) {
+        if (!t.nodes.some((n) => n.uuid === selectedNodeUuid)) {
+          selectedNodeUuid = t.nodes[0].uuid;
+        }
+      }
+      renderSidebar();
+      renderNodeTabs();
+      loadSeries();
+    });
+  });
+}
+
+function renderNodeTabs() {
+  const t = (summaryData?.targets || []).find((x) => x.id === selectedTargetId);
+  const titleEl = document.getElementById("curTitle");
+  const subEl = document.getElementById("curSub");
+  const tabsEl = document.getElementById("nodeTabs");
+  if (!t) {
+    titleEl.textContent = "暂无靶点";
+    subEl.textContent = "请先在管理页创建探测靶点";
+    tabsEl.innerHTML = "";
+    return;
+  }
+  titleEl.textContent = t.name;
+  subEl.textContent = `${t.probe_type.toUpperCase()} · ${t.host}${t.port ? ":" + t.port : ""} · 步长 ${t.step_sec}s · 每轮 ${t.pings} 包`;
+  const nodes = t.nodes || [];
+  if (!selectedNodeUuid && nodes.length) selectedNodeUuid = nodes[0].uuid;
+  tabsEl.innerHTML = nodes.map((n) => {
+    const active = n.uuid === selectedNodeUuid ? "active" : "";
+    const latestTxt = n.latest && n.latest.median !== null ? ` (${n.latest.median}ms)` : "";
+    return `<button class="node-tab ${active}" data-uuid="${escapeHtml(n.uuid)}">${escapeHtml(n.region || "")} ${escapeHtml(n.name)}${latestTxt}</button>`;
+  }).join("");
+  tabsEl.querySelectorAll(".node-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedNodeUuid = btn.dataset.uuid;
+      renderNodeTabs();
+      loadSeries();
+    });
+  });
+}
+
+function drawSmokeChart(canvas, rangeKey, rangeData, serverTime) {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  const W = Math.max(300, Math.floor(rect.width));
+  const H = 220;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+
+  const cs = getComputedStyle(document.body);
+  const bg = cs.getPropertyValue("--chart-bg").trim();
+  const gridColor = cs.getPropertyValue("--grid").trim();
+  const mutedColor = cs.getPropertyValue("--muted").trim();
+  const smokeRgb = cs.getPropertyValue("--smoke-rgb").trim();
+
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const padL = 48, padR = 14, padT = 14, padB = 26;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const buckets = rangeData?.buckets || [];
+  const winSec = rangeData?.window_sec || 10800;
+  const endTs = serverTime || Math.floor(Date.now() / 1000);
+  const startTs = endTs - winSec;
+
+  if (!buckets.length) {
+    ctx.fillStyle = mutedColor;
+    ctx.font = "12px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("暂无该时段采样数据，等待 Agent 上报...", padL + plotW / 2, padT + plotH / 2);
+    canvas._meta = null;
+    return;
+  }
+
+  // 计算纵轴最大上限（兼顾P95，避免偶发单个 999ms 尖峰把主体压扁）
+  const highs = [];
+  for (const b of buckets) {
+    if (b.q && b.q.length === 21) highs.push(b.q[19], b.q[20]);
+    else if (b.median !== null) highs.push(b.median);
+  }
+  highs.sort((a, b) => a - b);
+  const p98High = highs.length ? highs[Math.min(highs.length - 1, Math.floor(highs.length * 0.98))] : 100;
+  const maxVal = highs.length ? Math.max(10, Math.min(Math.max(...highs) * 1.12, p98High * 1.45)) : 100;
+  const yMax = Math.ceil(maxVal / 10) * 10;
+
+  const xOf = (ts) => padL + ((ts - startTs) / Math.max(1, winSec)) * plotW;
+  const yOf = (val) => padT + plotH - (Math.min(yMax, Math.max(0, val)) / yMax) * plotH;
+
+  // 水平网格与 Y 轴刻度
+  ctx.strokeStyle = gridColor;
+  ctx.lineWidth = 1;
+  ctx.fillStyle = mutedColor;
+  ctx.font = "10px monospace";
+  ctx.textAlign = "right";
+  for (let i = 0; i <= 4; i++) {
+    const val = (yMax * i) / 4;
+    const y = Math.round(yOf(val)) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(W - padR, y);
+    ctx.stroke();
+    ctx.fillText(Math.round(val) + "ms", padL - 5, y + 3);
+  }
+
+  // 垂直时间刻度
+  ctx.textAlign = "center";
+  for (let i = 0; i <= 5; i++) {
+    const ts = startTs + (winSec * i) / 5;
+    const x = Math.round(xOf(ts)) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(x, padT);
+    ctx.lineTo(x, padT + plotH);
+    ctx.stroke();
+    ctx.fillText(fmtTime(ts, rangeKey), x, H - 8);
+  }
+
+  // 100% 丢包背景红色竖条 + 顶部丢包状态条
+  const stepPx = Math.max(2, (rangeData.step_sec / winSec) * plotW);
+  for (const b of buckets) {
+    const x = xOf(b.ts);
+    if (b.loss_pct >= 99.5) {
+      ctx.fillStyle = "rgba(220, 38, 38, 0.25)";
+      ctx.fillRect(x - stepPx / 2, padT, stepPx, plotH);
+    }
+    ctx.fillStyle = lossColor(b.loss_pct);
+    ctx.fillRect(x - stepPx / 2, padT, Math.max(1.5, stepPx), 3);
+  }
+
+  // 经典 SmokePing 多层烟雾带（10 个对称分位对：[0,20], [1,19], ..., [9,11]）
+  const bands = [];
+  for (let k = 0; k < 10; k++) {
+    const alpha = 0.055 + (k / 10) * 0.045;
+    bands.push({ lo: k, hi: 20 - k, alpha });
+  }
+
+  const maxGapSec = Math.max(180, (rangeData.step_sec || 60) * 3.5);
+  for (const band of bands) {
+    ctx.fillStyle = `rgba(${smokeRgb}, ${band.alpha.toFixed(3)})`;
+    let run = [];
+    const flushRun = () => {
+      if (run.length < 1) return;
+      ctx.beginPath();
+      for (let i = 0; i < run.length; i++) {
+        const b = run[i];
+        const x = xOf(b.ts);
+        const yHi = yOf(b.q[band.hi]);
+        if (i === 0) ctx.moveTo(x, yHi);
+        else ctx.lineTo(x, yHi);
+      }
+      for (let i = run.length - 1; i >= 0; i--) {
+        const b = run[i];
+        ctx.lineTo(xOf(b.ts), yOf(b.q[band.lo]));
+      }
+      ctx.closePath();
+      ctx.fill();
+      run = [];
+    };
+    for (let i = 0; i < buckets.length; i++) {
+      const b = buckets[i];
+      if (!b.q || b.q.length !== 21) {
+        flushRun();
+        continue;
+      }
+      if (run.length && b.ts - run[run.length - 1].ts > maxGapSec) {
+        flushRun();
+      }
+      run.push(b);
+    }
+    flushRun();
+  }
+
+  // 绘制中位数线（按每段丢包颜色着色）
+  ctx.lineWidth = 1.8;
+  for (let i = 1; i < buckets.length; i++) {
+    const prev = buckets[i - 1];
+    const cur = buckets[i];
+    if (prev.median === null || cur.median === null) continue;
+    if (cur.ts - prev.ts > maxGapSec) continue;
+    ctx.strokeStyle = lossColor(cur.loss_pct);
+    ctx.beginPath();
+    ctx.moveTo(xOf(prev.ts), yOf(prev.median));
+    ctx.lineTo(xOf(cur.ts), yOf(cur.median));
+    ctx.stroke();
+  }
+
+  canvas._meta = { buckets, startTs, winSec, padL, padR, plotW, W, rangeKey };
+}
+
+function renderSeriesCharts(resp) {
+  lastSeriesResp = resp;
+  const area = document.getElementById("chartsArea");
+  area.innerHTML = RANGES.map((r) => {
+    const rd = resp.ranges?.[r.key];
+    const lg = rd?.legend || {};
+    return `
+      <div class="card">
+        <div class="card-head">
+          <h2>${r.title}</h2>
+          <span>${r.desc} · 样本 ${lg.valid_points || 0}/${lg.points || 0}</span>
+        </div>
+        <canvas id="cv_${r.key}"></canvas>
+        <div class="legend">
+          <span>中位均值 <b>${fmtMs(lg.median_avg)}</b></span>
+          <span>最小 <b>${fmtMs(lg.min ?? lg.median_min)}</b></span>
+          <span>最大 <b>${fmtMs(lg.median_max)}</b></span>
+          <span>最新 <b>${fmtMs(lg.median_now)}</b></span>
+          <span>平均丢包 <b>${lg.loss_avg !== null && lg.loss_avg !== undefined ? lg.loss_avg.toFixed(2) + "%" : "-"}</b></span>
+          <span>最大丢包 <b>${lg.loss_max !== null && lg.loss_max !== undefined ? lg.loss_max.toFixed(1) + "%" : "-"}</b></span>
+          <span>抖动(σ) <b>${lg.stddev_avg !== null && lg.stddev_avg !== undefined ? lg.stddev_avg.toFixed(2) + " ms" : "-"}</b></span>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  for (const r of RANGES) {
+    const cv = document.getElementById("cv_" + r.key);
+    drawSmokeChart(cv, r.key, resp.ranges?.[r.key], resp.server_time);
+    bindCanvasHover(cv);
+  }
+}
+
+function bindCanvasHover(canvas) {
+  const tip = document.getElementById("tooltip");
+  canvas.addEventListener("mousemove", (ev) => {
+    const m = canvas._meta;
+    if (!m || !m.buckets.length) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = ev.clientX - rect.left;
+    if (x < m.padL || x > m.W - m.padR) {
+      tip.style.display = "none";
+      return;
+    }
+    const targetTs = m.startTs + ((x - m.padL) / m.plotW) * m.winSec;
+    let best = null;
+    let bestDist = Infinity;
+    for (const b of m.buckets) {
+      const d = Math.abs(b.ts - targetTs);
+      if (d < bestDist) {
+        bestDist = d;
+        best = b;
+      }
+    }
+    if (!best || bestDist > Math.max(300, m.winSec / 40)) {
+      tip.style.display = "none";
+      return;
+    }
+    const q = best.q;
+    tip.innerHTML = `
+      <div><b>${fmtFullTime(best.ts)}</b></div>
+      <div>中位数：<b>${fmtMs(best.median)}</b> ${q ? `(P10–P90: ${q[2]}–${q[18]} ms)` : ""}</div>
+      <div>范围：${q ? `${q[0]} ~ ${q[20]} ms` : "全丢包"} · σ=${best.stddev ?? "-"} ms</div>
+      <div>丢包：<b>${best.loss}/${best.pings}</b> (${best.loss_pct.toFixed(1)}%)</div>
+    `;
+    tip.style.display = "block";
+    tip.style.left = Math.min(window.innerWidth - 220, ev.clientX + 14) + "px";
+    tip.style.top = Math.min(window.innerHeight - 110, ev.clientY + 14) + "px";
+  });
+  canvas.addEventListener("mouseleave", () => {
+    tip.style.display = "none";
+  });
+}
+
+async function loadSeries() {
+  const area = document.getElementById("chartsArea");
+  if (!selectedTargetId || !selectedNodeUuid) {
+    area.innerHTML = `<div class="empty">当前靶点尚未绑定节点，请进入「管理」页面选择执行节点。</div>`;
+    return;
+  }
+  try {
+    const resp = await apiGet(`/api/plugin/smokeping/series?target_id=${encodeURIComponent(selectedTargetId)}&node_uuid=${encodeURIComponent(selectedNodeUuid)}&range=all`);
+    renderSeriesCharts(resp);
+  } catch (e) {
+    area.innerHTML = `<div class="empty">加载失败：${escapeHtml(e.message)}</div>`;
+  }
+}
+
+async function init() {
+  if (localStorage.getItem("sp_theme") === "classic") document.body.classList.add("classic");
+  try {
+    summaryData = await apiGet("/api/plugin/smokeping/summary");
+    const targets = summaryData.targets || [];
+    if (targets.length && !selectedTargetId) {
+      selectedTargetId = targets[0].id;
+      if (targets[0].nodes?.length) selectedNodeUuid = targets[0].nodes[0].uuid;
+    }
+    renderSidebar();
+    renderNodeTabs();
+    await loadSeries();
+  } catch (e) {
+    document.getElementById("chartsArea").innerHTML = `<div class="empty">加载失败：${escapeHtml(e.message)}</div>`;
+  }
+}
+
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+}
+
+document.getElementById("themeBtn").addEventListener("click", () => {
+  document.body.classList.toggle("classic");
+  localStorage.setItem("sp_theme", document.body.classList.contains("classic") ? "classic" : "dark");
+  if (lastSeriesResp) renderSeriesCharts(lastSeriesResp);
+});
+
+document.getElementById("refreshBtn").addEventListener("click", () => init());
+window.addEventListener("resize", () => {
+  if (lastSeriesResp) renderSeriesCharts(lastSeriesResp);
+});
+
+init();
+setInterval(() => { if (selectedTargetId && selectedNodeUuid) loadSeries(); }, 60000);
+</script>
+</body>
+</html>

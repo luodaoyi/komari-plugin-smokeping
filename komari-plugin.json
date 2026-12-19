@@ -1,0 +1,121 @@
+{
+  "$schema": "./node_modules/@komari-monitor/plugin-sdk/schema/komari-plugin.schema.json",
+  "name": {
+    "zh-CN": "SmokePing 烟雾监控",
+    "en": "SmokePing Monitor"
+  },
+  "short": "smokeping",
+  "description": {
+    "zh-CN": "对齐原版 SmokePing 的 20 连发延迟抖动与丢包监控：支持 ICMPv4/ICMPv6/TCP/HTTP 突发采样、3h/30h/10d/400d 多级 RRA 归档与经典烟雾图可视化。",
+    "en": "SmokePing-compatible latency & packet loss monitor for Komari: 20-ping burst probing, multi-tier 400-day RRA storage, and canonical smoke graphs."
+  },
+  "author": "luodaoyi",
+  "version": "0.1.0",
+  "komari": ">=1.6.0",
+  "entry": "script.js",
+  "icon": "assets/icon.svg",
+  "permissions": {
+    "node": true,
+    "allowRoutes": true,
+    "allowSystemRPC": true,
+    "allowHTMLInject": true,
+    "timeout": 30
+  },
+  "pages": [
+    {
+      "type": "iframe",
+      "file": "public.html",
+      "visibility": "public",
+      "icon": "assets/icon.svg",
+      "title": {
+        "zh-CN": "SmokePing 烟雾图",
+        "en": "SmokePing"
+      }
+    },
+    {
+      "type": "iframe",
+      "file": "admin.html",
+      "visibility": "admin",
+      "icon": "assets/icon.svg",
+      "title": {
+        "zh-CN": "SmokePing 靶点管理",
+        "en": "SmokePing Admin"
+      }
+    }
+  ],
+  "configuration": {
+    "type": "managed",
+    "data": [
+      {
+        "key": "public_visible",
+        "name": {
+          "zh-CN": "允许公开访问烟雾图与查询接口",
+          "en": "Public Graph Access"
+        },
+        "type": "switch",
+        "default": true,
+        "help": {
+          "zh-CN": "开启后访客无需登录即可浏览 SmokePing 烟雾图页面。",
+          "en": "Allow unauthenticated visitors to view SmokePing graphs."
+        }
+      },
+      {
+        "key": "default_step_sec",
+        "name": {
+          "zh-CN": "默认探测周期（秒）",
+          "en": "Default Probe Step (seconds)"
+        },
+        "type": "number",
+        "default": 60,
+        "help": {
+          "zh-CN": "推荐 60（1 分钟精度）或 300（原版 SmokePing 5 分钟步长）。",
+          "en": "Recommended 60 (1-minute resolution) or 300 (classic SmokePing 5m step)."
+        }
+      },
+      {
+        "key": "default_pings",
+        "name": {
+          "zh-CN": "每轮连发探测包数",
+          "en": "Default Burst Pings"
+        },
+        "type": "number",
+        "default": 20,
+        "help": {
+          "zh-CN": "原版 SmokePing 标准为每轮连发 20 个包。",
+          "en": "Standard SmokePing burst count is 20 pings per round."
+        }
+      },
+      {
+        "key": "alert_loss_pct",
+        "name": {
+          "zh-CN": "连续丢包告警阈值（%）",
+          "en": "Packet Loss Alert Threshold (%)"
+        },
+        "type": "number",
+        "default": 25,
+        "help": {
+          "zh-CN": "连续两轮丢包率均达到或超过此阈值时通过 Komari 通知推送告警；设为 0 关闭告警。",
+          "en": "Trigger Komari notification after 2 consecutive rounds at or above this loss %. 0 disables."
+        }
+      },
+      {
+        "key": "alert_cooldown_min",
+        "name": {
+          "zh-CN": "同一目标告警冷却（分钟）",
+          "en": "Alert Cooldown (minutes)"
+        },
+        "type": "number",
+        "default": 30
+      },
+      {
+        "key": "inject_nav",
+        "name": {
+          "zh-CN": "在主站页面注入 SmokePing 快捷入口",
+          "en": "Inject Nav Link"
+        },
+        "type": "switch",
+        "default": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "komari-plugin-smokeping",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SmokePing 风格多样本突发延迟抖动与丢包监控 Komari 插件（支持 3h/30h/10d/400d 烟雾图与 Zig Agent 20 连发协同）。",
+  "scripts": {
+    "check": "komari-plugin-dev check",
+    "build": "komari-plugin-dev build",
+    "pack": "komari-plugin-dev pack",
+    "typecheck": "tsc --noEmit",
+    "test": "esbuild tests/run.mjs --bundle --platform=node --format=cjs --outfile=/tmp/komari-sp-test.cjs && node /tmp/komari-sp-test.cjs"
+  },
+  "komari": {
+    "source": "src/plugin.ts"
+  },
+  "dependencies": {
+    "@komari-monitor/plugin-sdk": "^1.4.1"
+  },
+  "devDependencies": {
+    "@komari-monitor/plugin-dev": "^1.4.1",
+    "typescript": "^5.0.0"
+  }
+}
