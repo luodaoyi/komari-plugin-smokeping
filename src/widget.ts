@@ -340,9 +340,10 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   if (location.pathname.indexOf("/api/plugin/smokeping/") !== -1 || location.pathname.indexOf("/api/admin/plugin/smokeping/") !== -1) return;
 
   var GH_URL = "${GITHUB_REPO_URL}";
-  var POS_KEY = "sp_fab_pos_v2";
+  var POS_KEY = "sp_fab_pos_v3";
   var curRange = "30h";
   var isOpen = false;
+  var fabDragging = false;
 
   function isAdminPath() {
     return location.pathname.indexOf("/admin") !== -1 || location.hash.indexOf("/admin") !== -1;
@@ -397,25 +398,27 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
     return out;
   }
 
-  function resolveFabPos(wantL, wantT, fab) {
+  function resolveFabPos(wantR, wantB, fab) {
     var w = window.innerWidth, h = window.innerHeight;
     var others = getOtherFabs(fab);
-    var l = wantL, t = wantT;
+    var r = wantR, b = wantB;
     for (var tries = 0; tries < 8; tries++) {
+      var l = w - r - 44;
+      var t = h - b - 44;
       var hit = false;
       for (var i = 0; i < others.length; i++) {
         if (Math.abs(l - others[i].left) < 52 && Math.abs(t - others[i].top) < 52) {
           hit = true;
-          t -= 56;
-          if (t < 20) t = others[i].bottom + 12;
+          b += 56;
+          if (h - b - 44 < 20) b = Math.max(12, Math.round(h - others[i].bottom - 56));
           break;
         }
       }
       if (!hit) break;
     }
     return {
-      left: Math.round(Math.max(12, Math.min(w - 56, l))),
-      top: Math.round(Math.max(12, Math.min(h - 56, t))),
+      right: Math.round(Math.max(12, Math.min(w - 56, r))),
+      bottom: Math.round(Math.max(12, Math.min(h - 56, b))),
     };
   }
 
@@ -483,19 +486,21 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
 
   function placeFab() {
     var fab = document.getElementById("spFabBtn");
-    if (!fab) return;
-    var wantL = window.innerWidth - 68;
-    var wantT = window.innerHeight - 128;
+    if (!fab || fabDragging) return;
+    var wantR = 24;
+    var wantB = 24;
     try {
       var saved = JSON.parse(localStorage.getItem(POS_KEY) || "null");
-      if (saved && typeof saved.left === "number" && typeof saved.top === "number") {
-        wantL = saved.left;
-        wantT = saved.top;
+      if (saved && typeof saved.right === "number" && typeof saved.bottom === "number") {
+        wantR = saved.right;
+        wantB = saved.bottom;
       }
     } catch (e) {}
-    var pos = resolveFabPos(wantL, wantT, fab);
-    fab.style.setProperty("left", pos.left + "px", "important");
-    fab.style.setProperty("top", pos.top + "px", "important");
+    var pos = resolveFabPos(wantR, wantB, fab);
+    fab.style.setProperty("left", "auto", "important");
+    fab.style.setProperty("top", "auto", "important");
+    fab.style.setProperty("right", pos.right + "px", "important");
+    fab.style.setProperty("bottom", pos.bottom + "px", "important");
   }
 
   function bindEvents() {
@@ -508,30 +513,40 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
     fab.onpointerdown = function (e) {
       if (e.button !== 0) return;
       fab.setPointerCapture(e.pointerId);
-      dragging = false; sx = e.clientX; sy = e.clientY;
+      dragging = false; fabDragging = false; sx = e.clientX; sy = e.clientY;
       var rc = fab.getBoundingClientRect(); ol = rc.left; ot = rc.top;
     };
     fab.onpointermove = function (e) {
       if (!fab.hasPointerCapture(e.pointerId)) return;
       var dx = e.clientX - sx, dy = e.clientY - sy;
       if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
-        dragging = true;
-        var nl = Math.round(Math.max(12, Math.min(window.innerWidth - 56, ol + dx)));
-        var nt = Math.round(Math.max(12, Math.min(window.innerHeight - 56, ot + dy)));
-        fab.style.setProperty("left", nl + "px", "important");
-        fab.style.setProperty("top", nt + "px", "important");
+        dragging = true; fabDragging = true;
+        var w = window.innerWidth, h = window.innerHeight;
+        var nl = Math.max(12, Math.min(w - 56, ol + dx));
+        var nt = Math.max(12, Math.min(h - 56, ot + dy));
+        var nr = Math.round(Math.max(12, w - nl - 44));
+        var nb = Math.round(Math.max(12, h - nt - 44));
+        fab.style.setProperty("left", "auto", "important");
+        fab.style.setProperty("top", "auto", "important");
+        fab.style.setProperty("right", nr + "px", "important");
+        fab.style.setProperty("bottom", nb + "px", "important");
       }
     };
     fab.onpointerup = function (e) {
       if (!fab.hasPointerCapture(e.pointerId)) return;
       try { fab.releasePointerCapture(e.pointerId); } catch (err) {}
+      fabDragging = false;
       if (dragging) {
         var rc = fab.getBoundingClientRect();
-        try { localStorage.setItem(POS_KEY, JSON.stringify({ left: Math.round(rc.left), top: Math.round(rc.top) })); } catch (err) {}
+        var nr = Math.round(Math.max(12, window.innerWidth - rc.right));
+        var nb = Math.round(Math.max(12, window.innerHeight - rc.bottom));
+        try { localStorage.setItem(POS_KEY, JSON.stringify({ right: nr, bottom: nb })); } catch (err) {}
       } else {
         togglePanel();
       }
     };
+
+    window.addEventListener("resize", placeFab);
 
     closeBtn.onclick = function () { closePanel(); };
     overlay.onclick = function (e) { if (e.target === overlay) closePanel(); };
