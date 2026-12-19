@@ -812,7 +812,13 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
         continue;
       }
       var txt = dlg.textContent || "";
-      if (txt.indexOf("SmokePing") === -1 && txt.indexOf("每轮连发探测包数") === -1 && txt.indexOf("默认监控源节点") === -1) continue;
+      if (txt.indexOf("管理源") !== -1 || txt.indexOf("添加源") !== -1) continue;
+      var isSpConfigDlg =
+        txt.indexOf("默认监控源节点") !== -1 ||
+        txt.indexOf("每轮连发探测包数") !== -1 ||
+        txt.indexOf("Default Probe Source Nodes") !== -1 ||
+        txt.indexOf("Default Burst Pings") !== -1;
+      if (!isSpConfigDlg) continue;
 
       var wrap = document.createElement("div");
       wrap.id = "sp-admin-inline";
