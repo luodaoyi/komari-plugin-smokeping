@@ -43,7 +43,7 @@
     color: var(--text);
     padding: 20px;
   }
-  .wrap { max-width: 1120px; margin: 0 auto; }
+  .wrap { max-width: 1140px; margin: 0 auto; }
   .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 10px; flex-wrap: wrap; }
   h1 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
   .card {
@@ -65,6 +65,31 @@
     font-size: 13px;
   }
   input:focus, select:focus { outline: none; border-color: var(--muted); }
+  .seg-inline {
+    display: inline-flex;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg-inline button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 5px 12px;
+    border-radius: 3px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .seg-inline button.active {
+    background: var(--panel);
+    color: var(--text);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+  .seg-inline button:disabled { opacity: 0.4; cursor: not-allowed; }
   .nodes-box { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
   .node-chip {
     display: inline-flex;
@@ -101,10 +126,21 @@
   .btn.primary:hover { opacity: 0.9; }
   .btn.danger { border-color: rgba(220, 38, 38, 0.4); color: var(--err); }
   .btn.danger:hover { background: rgba(220, 38, 38, 0.1); }
+  .badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    font-size: 11px;
+    font-family: ui-monospace, monospace;
+    color: var(--muted);
+  }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border-soft); }
   th { color: var(--subtle); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; border-bottom-color: var(--border); }
   .msg { font-size: 12px; margin-top: 8px; min-height: 18px; }
+  .hidden { display: none !important; }
 </style>
 </head>
 <body>
@@ -119,12 +155,42 @@
   </div>
 
   <div class="card">
-    <h2 style="margin:0 0 12px;font-size:14px;font-weight:600;" id="formTitle">新建 / 编辑探测靶点</h2>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+      <h2 style="margin:0;font-size:14px;font-weight:600;" id="formTitle">新建 / 编辑探测靶点</h2>
+      <div class="seg-inline" id="modeSeg">
+        <button type="button" data-mode="manual" class="active">手动输入目标</button>
+        <button type="button" data-mode="node">选择面板节点</button>
+      </div>
+    </div>
     <input type="hidden" id="f_id" />
+    <input type="hidden" id="f_mode" value="manual" />
+    <input type="hidden" id="f_ipver" value="ipv4" />
+
     <div class="grid">
-      <div><label>展示别名（对外公开展示）</label><input id="f_name" placeholder="例如：AWS 新加坡 IPv6" /></div>
-      <div><label>分组</label><input id="f_group" value="新加坡线路" placeholder="分组名称" /></div>
-      <div><label>目标主机（IP / 域名 / URL，仅后台可见）</label><input id="f_host" placeholder="2406:da18:b16:8a00:5e53:95f8:1681:5177" /></div>
+      <div><label>展示别名（对外公开展示，不泄露 IP）</label><input id="f_name" placeholder="例如：AWS 新加坡 IPv6" /></div>
+      <div><label>分组</label><input id="f_group" value="默认分组" placeholder="分组名称" /></div>
+
+      <div id="manualTargetWrap">
+        <label>目标主机（IP / 域名 / URL，仅后台可见）</label>
+        <input id="f_host" placeholder="例：1.1.1.1 或 example.com" />
+      </div>
+
+      <div id="nodeTargetWrap" class="hidden">
+        <label>目标节点（作为被探测目标）</label>
+        <select id="f_target_node"></select>
+      </div>
+
+      <div id="nodeIpVerWrap" class="hidden">
+        <label>目标节点 IP 版本</label>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="seg-inline" id="ipVerSeg">
+            <button type="button" data-ipver="ipv4" class="active">IPv4</button>
+            <button type="button" data-ipver="ipv6">IPv6</button>
+          </div>
+          <span id="nodeIpPreview" class="badge">-</span>
+        </div>
+      </div>
+
       <div>
         <label>探测协议</label>
         <select id="f_proto">
@@ -139,8 +205,9 @@
       <div><label>每轮突发包数</label><input id="f_pings" type="number" value="20" min="3" max="50" /></div>
       <div><label>包间间隔（ms）</label><input id="f_interval" type="number" value="100" min="20" max="2000" /></div>
     </div>
+
     <div style="margin-top:12px;">
-      <label>绑定监控源节点（不勾选则默认由全部支持 SmokePing 的节点执行）</label>
+      <label>绑定监控源节点（由哪些节点发起探测；不勾选则默认全部在线节点）</label>
       <div class="nodes-box" id="nodeCheckboxes">加载节点中...</div>
     </div>
     <div style="margin-top:14px;display:flex;gap:8px;align-items:center;">
@@ -156,15 +223,16 @@
       <thead>
         <tr>
           <th>分组 / 名称</th>
+          <th>目标类型</th>
           <th>协议</th>
           <th>目标地址（后台私有）</th>
           <th>步长 × 包数</th>
-          <th>绑定节点</th>
+          <th>监控源节点</th>
           <th>状态</th>
           <th>操作</th>
         </tr>
       </thead>
-      <tbody id="targetTbody"><tr><td colspan="7">加载中...</td></tr></tbody>
+      <tbody id="targetTbody"><tr><td colspan="8">加载中...</td></tr></tbody>
     </table>
   </div>
   <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--subtle);">
@@ -227,6 +295,74 @@ async function reqJson(url, opts) {
   return j;
 }
 
+function setTargetMode(mode) {
+  const isNode = mode === "node";
+  document.getElementById("f_mode").value = isNode ? "node" : "manual";
+  document.querySelectorAll("#modeSeg button").forEach((b) => b.classList.toggle("active", b.dataset.mode === (isNode ? "node" : "manual")));
+  document.getElementById("manualTargetWrap").classList.toggle("hidden", isNode);
+  document.getElementById("nodeTargetWrap").classList.toggle("hidden", !isNode);
+  document.getElementById("nodeIpVerWrap").classList.toggle("hidden", !isNode);
+  if (isNode) updateNodeTargetPreview(true);
+}
+
+function setIpVer(ver) {
+  document.getElementById("f_ipver").value = ver;
+  document.querySelectorAll("#ipVerSeg button").forEach((b) => b.classList.toggle("active", b.dataset.ipver === ver));
+  const protoSel = document.getElementById("f_proto");
+  if (ver === "ipv6" && protoSel.value === "icmp") protoSel.value = "icmp6";
+  if (ver === "ipv4" && protoSel.value === "icmp6") protoSel.value = "icmp";
+  updateNodeTargetPreview(false);
+}
+
+function updateNodeTargetPreview(autoPickVer) {
+  const uuid = document.getElementById("f_target_node").value;
+  const node = state.nodes.find((n) => n.uuid === uuid);
+  const v4Btn = document.querySelector("#ipVerSeg button[data-ipver='ipv4']");
+  const v6Btn = document.querySelector("#ipVerSeg button[data-ipver='ipv6']");
+  const preview = document.getElementById("nodeIpPreview");
+  if (!node) {
+    preview.textContent = "无节点";
+    return;
+  }
+  const hasV4 = Boolean(node.ipv4 && node.ipv4.trim());
+  const hasV6 = Boolean(node.ipv6 && node.ipv6.trim());
+  v4Btn.disabled = !hasV4;
+  v6Btn.disabled = !hasV6;
+
+  let curVer = document.getElementById("f_ipver").value || "ipv4";
+  if (autoPickVer) {
+    if (curVer === "ipv4" && !hasV4 && hasV6) curVer = "ipv6";
+    else if (curVer === "ipv6" && !hasV6 && hasV4) curVer = "ipv4";
+    document.getElementById("f_ipver").value = curVer;
+    document.querySelectorAll("#ipVerSeg button").forEach((b) => b.classList.toggle("active", b.dataset.ipver === curVer));
+    const protoSel = document.getElementById("f_proto");
+    if (curVer === "ipv6" && protoSel.value === "icmp") protoSel.value = "icmp6";
+    if (curVer === "ipv4" && protoSel.value === "icmp6") protoSel.value = "icmp";
+  }
+
+  const chosen = curVer === "ipv6" ? (node.ipv6 || "无 IPv6") : (node.ipv4 || "无 IPv4");
+  preview.textContent = chosen;
+}
+
+function renderTargetNodeSelect(selectedUuid = "") {
+  const sel = document.getElementById("f_target_node");
+  if (!state.nodes.length) {
+    sel.innerHTML = `<option value="">暂未读到在线节点</option>`;
+    return;
+  }
+  sel.innerHTML = state.nodes.map((n) => {
+    const tags = [];
+    if (n.ipv4) tags.push("v4");
+    if (n.ipv6) tags.push("v6");
+    const tagTxt = tags.length ? ` [${tags.join("/")}]` : " [无IP]";
+    return `<option value="${esc(n.uuid)}">${esc((n.region || "") + " " + n.name + tagTxt)}</option>`;
+  }).join("");
+  if (selectedUuid && state.nodes.some((n) => n.uuid === selectedUuid)) {
+    sel.value = selectedUuid;
+  }
+  updateNodeTargetPreview(true);
+}
+
 function renderNodes(selected = []) {
   const box = document.getElementById("nodeCheckboxes");
   if (!state.nodes.length) {
@@ -242,19 +378,31 @@ function renderNodes(selected = []) {
 function renderTargets() {
   const tb = document.getElementById("targetTbody");
   if (!state.targets.length) {
-    tb.innerHTML = `<tr><td colspan="7" style="color:var(--muted);">暂无靶点</td></tr>`;
+    tb.innerHTML = `<tr><td colspan="8" style="color:var(--muted);">暂无靶点</td></tr>`;
     return;
   }
-  const nodeName = new Map(state.nodes.map((n) => [n.uuid, `${n.region || ""} ${n.name}`]));
+  const nodeByUuid = new Map(state.nodes.map((n) => [n.uuid, n]));
   tb.innerHTML = state.targets.map((t) => {
+    const isNode = t.target_mode === "node";
+    const tn = isNode ? nodeByUuid.get(t.target_node_uuid) : null;
+    const modeTag = isNode
+      ? `<span class="badge">节点 ${(t.target_ip_version || "ipv4").toUpperCase()}</span>`
+      : `<span class="badge">手动地址</span>`;
+    const addrText = isNode
+      ? `${tn ? esc((tn.region || "") + " " + tn.name) : esc(t.target_node_uuid.slice(0, 8))} · ${esc(t.resolved_host || "节点暂无该IP")}${t.port ? ":" + t.port : ""}`
+      : `${esc(t.host)}${t.port ? ":" + t.port : ""}`;
     const bound = t.node_uuids?.length
-      ? t.node_uuids.map((u) => nodeName.get(u) || u.slice(0, 8)).join(", ")
+      ? t.node_uuids.map((u) => {
+          const n = nodeByUuid.get(u);
+          return n ? `${n.region || ""} ${n.name}` : u.slice(0, 8);
+        }).join(", ")
       : "全部节点";
     return `
       <tr>
         <td><div style="font-size:11px;color:var(--muted)">${esc(t.group)}</div><b>${esc(t.name)}</b></td>
+        <td>${modeTag}</td>
         <td style="font-family:ui-monospace,monospace;font-size:12px;">${esc(t.probe_type.toUpperCase())}</td>
-        <td style="word-break:break-all;font-family:ui-monospace,monospace;font-size:12px;">${esc(t.host)}${t.port ? ":" + t.port : ""}</td>
+        <td style="word-break:break-all;font-family:ui-monospace,monospace;font-size:12px;">${addrText}</td>
         <td style="font-family:ui-monospace,monospace;font-size:12px;">${t.step_sec}s × ${t.pings}</td>
         <td>${esc(bound)}</td>
         <td>${t.enabled ? '<span style="color:var(--ok);font-weight:500;">启用</span>' : '<span style="color:var(--muted)">停用</span>'}</td>
@@ -274,12 +422,19 @@ window.editTarget = function(id) {
   document.getElementById("f_id").value = t.id;
   document.getElementById("f_name").value = t.name;
   document.getElementById("f_group").value = t.group;
-  document.getElementById("f_host").value = t.host;
+  document.getElementById("f_host").value = t.host || "";
   document.getElementById("f_proto").value = t.probe_type;
   document.getElementById("f_port").value = t.port || 0;
   document.getElementById("f_step").value = t.step_sec;
   document.getElementById("f_pings").value = t.pings;
   document.getElementById("f_interval").value = t.ping_interval_ms;
+  if (t.target_mode === "node") {
+    renderTargetNodeSelect(t.target_node_uuid);
+    setTargetMode("node");
+    setIpVer(t.target_ip_version || "ipv4");
+  } else {
+    setTargetMode("manual");
+  }
   renderNodes(t.node_uuids || []);
 };
 
@@ -309,6 +464,7 @@ function resetForm() {
   document.getElementById("f_step").value = "60";
   document.getElementById("f_pings").value = "20";
   document.getElementById("f_interval").value = "100";
+  setTargetMode("manual");
   renderNodes([]);
 }
 
@@ -318,11 +474,15 @@ async function save() {
   msg.textContent = "保存中...";
   try {
     const selected = Array.from(document.querySelectorAll("#nodeCheckboxes input:checked")).map((x) => x.value);
+    const mode = document.getElementById("f_mode").value;
     const payload = {
       id: document.getElementById("f_id").value || undefined,
       name: document.getElementById("f_name").value,
       group: document.getElementById("f_group").value,
-      host: document.getElementById("f_host").value,
+      target_mode: mode,
+      target_node_uuid: mode === "node" ? document.getElementById("f_target_node").value : "",
+      target_ip_version: mode === "node" ? document.getElementById("f_ipver").value : "ipv4",
+      host: mode === "manual" ? document.getElementById("f_host").value : "",
       probe_type: document.getElementById("f_proto").value,
       port: Number(document.getElementById("f_port").value || 0),
       step_sec: Number(document.getElementById("f_step").value || 60),
@@ -347,6 +507,7 @@ async function save() {
 
 async function load() {
   state = await reqJson("/api/plugin/smokeping/admin/state");
+  renderTargetNodeSelect();
   renderNodes([]);
   renderTargets();
 }
@@ -358,11 +519,19 @@ if (window.matchMedia) {
 }
 window.addEventListener("storage", (e) => { if (e.key === "sp_theme_mode") applyTheme(); });
 
+document.querySelectorAll("#modeSeg button").forEach((b) => {
+  b.addEventListener("click", () => setTargetMode(b.dataset.mode));
+});
+document.querySelectorAll("#ipVerSeg button").forEach((b) => {
+  b.addEventListener("click", () => { if (!b.disabled) setIpVer(b.dataset.ipver); });
+});
+document.getElementById("f_target_node").addEventListener("change", () => updateNodeTargetPreview(true));
+
 document.getElementById("saveBtn").addEventListener("click", save);
 document.getElementById("resetBtn").addEventListener("click", resetForm);
 document.getElementById("reloadBtn").addEventListener("click", load);
 load().catch((e) => {
-  document.getElementById("targetTbody").innerHTML = `<tr><td colspan="7" style="color:var(--err)">需要管理员登录后台后访问（${esc(e.message)}）</td></tr>`;
+  document.getElementById("targetTbody").innerHTML = `<tr><td colspan="8" style="color:var(--err)">需要管理员登录后台后访问（${esc(e.message)}）</td></tr>`;
 });
 </script>
 </body>

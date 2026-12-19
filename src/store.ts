@@ -17,12 +17,17 @@ const fs = require("fs");
 const path = require("path");
 
 export type ProbeType = "icmp" | "icmp6" | "tcp" | "http";
+export type TargetMode = "manual" | "node";
+export type IpVersion = "ipv4" | "ipv6";
 export type RangeKey = "3h" | "30h" | "10d" | "400d";
 
 export interface SmokeTarget {
   id: string;
   name: string;
   group: string;
+  target_mode: TargetMode;
+  target_node_uuid: string;
+  target_ip_version: IpVersion;
   host: string;
   probe_type: ProbeType;
   port: number;
@@ -130,11 +135,27 @@ export class SmokeStore {
         ? input.probe_type
         : prev?.probe_type || "icmp";
 
+    const targetMode: TargetMode =
+      input.target_mode === "node" || (input.target_mode === undefined && prev?.target_mode === "node")
+        ? "node"
+        : "manual";
+    const targetNodeUuid =
+      targetMode === "node"
+        ? String(input.target_node_uuid ?? prev?.target_node_uuid ?? "").trim().slice(0, 80)
+        : "";
+    const targetIpVer: IpVersion =
+      input.target_ip_version === "ipv6" || (input.target_ip_version === undefined && prev?.target_ip_version === "ipv6")
+        ? "ipv6"
+        : "ipv4";
+
     const clean: SmokeTarget = {
       id,
-      name: String(input.name ?? prev?.name ?? input.host ?? id).trim().slice(0, 80),
+      name: String(input.name ?? prev?.name ?? (targetMode === "node" ? id : input.host) ?? id).trim().slice(0, 80),
       group: String(input.group ?? prev?.group ?? "默认分组").trim().slice(0, 48) || "默认分组",
-      host: String(input.host ?? prev?.host ?? "").trim().slice(0, 255),
+      target_mode: targetMode,
+      target_node_uuid: targetNodeUuid,
+      target_ip_version: targetIpVer,
+      host: targetMode === "node" ? "" : String(input.host ?? prev?.host ?? "").trim().slice(0, 255),
       probe_type: probeType,
       port: Math.max(0, Math.min(65535, Number(input.port ?? prev?.port ?? 0) || 0)),
       step_sec: Math.max(15, Math.min(3600, Number(input.step_sec ?? prev?.step_sec ?? 60) || 60)),

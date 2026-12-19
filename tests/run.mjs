@@ -94,7 +94,20 @@ import { renderSmokeSvg } from "../src/svg.ts";
     assert.ok(svg.startsWith("<svg") && svg.includes("github.com/luodaoyi/komari-plugin-smokeping") && svg.includes("<polygon"));
     assert.ok(!svg.includes("2406:da18"), "SVG must not leak target host IP");
 
+    const nt = store.upsertTarget({
+      name: "节点互测目标",
+      target_mode: "node",
+      target_node_uuid: "node-target-1",
+      target_ip_version: "ipv6",
+      probe_type: "icmp6",
+    });
+    assert.equal(nt.target_mode, "node");
+    assert.equal(nt.target_node_uuid, "node-target-1");
+    assert.equal(nt.target_ip_version, "ipv6");
+    assert.equal(nt.host, "");
+
     assert.equal(store2.deleteTarget(t.id, true), true);
+    assert.equal(store2.deleteTarget(nt.id, true), true);
     assert.equal(store2.getTargets().length, 0);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });

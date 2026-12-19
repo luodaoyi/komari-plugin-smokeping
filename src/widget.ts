@@ -833,8 +833,11 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
         '</div>' +
         '<div id="spInlineList" style="margin-bottom:10px;opacity:0.9;">加载靶点列表中...</div>' +
         '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">' +
-          '<input id="spInName" placeholder="展示别名 (如 AWS 新加坡 IPv6)" />' +
+          '<select id="spInMode"><option value="manual">目标类型: 手动地址</option><option value="node">目标类型: 选择节点</option></select>' +
+          '<input id="spInName" placeholder="展示别名 (选填，不公开IP)" />' +
           '<input id="spInHost" placeholder="探测目标 (IP/域名，不对外公开)" />' +
+          '<select id="spInTargetNode" style="display:none;"></select>' +
+          '<select id="spInIpVer" style="display:none;"><option value="ipv4">节点 IPv4</option><option value="ipv6">节点 IPv6</option></select>' +
           '<select id="spInProto"><option value="icmp6">ICMPv6</option><option value="icmp">ICMPv4</option><option value="tcp">TCP</option><option value="http">HTTP</option></select>' +
           '<input id="spInGroup" value="默认分组" placeholder="分组名称" />' +
         '</div>' +
@@ -851,21 +854,46 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
   }
 
   async function initAdminInline(wrap) {
+    var modeSel = wrap.querySelector("#spInMode");
+    var hostIn = wrap.querySelector("#spInHost");
+    var tNodeSel = wrap.querySelector("#spInTargetNode");
+    var ipVerSel = wrap.querySelector("#spInIpVer");
+    var protoSel = wrap.querySelector("#spInProto");
+
+    function syncInlineMode() {
+      var isNode = modeSel.value === "node";
+      hostIn.style.display = isNode ? "none" : "";
+      tNodeSel.style.display = isNode ? "" : "none";
+      ipVerSel.style.display = isNode ? "" : "none";
+    }
+    modeSel.onchange = syncInlineMode;
+    ipVerSel.onchange = function () {
+      if (ipVerSel.value === "ipv6" && protoSel.value === "icmp") protoSel.value = "icmp6";
+      if (ipVerSel.value === "ipv4" && protoSel.value === "icmp6") protoSel.value = "icmp";
+    };
+
     async function refresh() {
       var res = await fetch("/api/plugin/smokeping/admin/state", { credentials: "include" });
       var j = await res.json();
       if (!j || !j.ok) return;
       var listEl = wrap.querySelector("#spInlineList");
       var nodesEl = wrap.querySelector("#spInNodes");
+      tNodeSel.innerHTML = (j.nodes || []).map(function (n) {
+        var tag = [n.ipv4 ? "v4" : "", n.ipv6 ? "v6" : ""].filter(Boolean).join("/") || "无IP";
+        return '<option value="' + esc(n.uuid) + '">' + esc((n.region || "") + " " + n.name + " [" + tag + "]") + '</option>';
+      }).join("");
       nodesEl.innerHTML = (j.nodes || []).map(function (n) {
-        return '<label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 7px;border:1px solid rgba(113,113,122,0.35);border-radius:4px;cursor:pointer;"><input type="checkbox" value="' + esc(n.uuid) + '"/>' + esc((n.region || "") + " " + n.name) + '</label>';
+        return '<label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 7px;border:1px solid var(--sp-adm-border);border-radius:4px;cursor:pointer;"><input type="checkbox" value="' + esc(n.uuid) + '"/>' + esc((n.region || "") + " " + n.name) + '</label>';
       }).join("");
       if (!(j.targets || []).length) {
         listEl.innerHTML = '<div style="opacity:0.7;">当前暂无探测靶点，下方可直接新增。</div>';
       } else {
         listEl.innerHTML = (j.targets || []).map(function (t) {
-          return '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px dashed rgba(113,113,122,0.25);">' +
-            '<span><b>' + esc(t.name) + '</b> (' + esc(t.probe_type.toUpperCase()) + ' · ' + esc(t.host) + ')</span>' +
+          var addrDesc = t.target_mode === "node"
+            ? ("节点 " + String(t.target_ip_version || "ipv4").toUpperCase() + " · " + (t.resolved_host || "-"))
+            : t.host;
+          return '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px dashed var(--sp-adm-border);">' +
+            '<span><b>' + esc(t.name) + '</b> (' + esc(t.probe_type.toUpperCase()) + ' · ' + esc(addrDesc) + ')</span>' +
             '<button type="button" data-del="' + esc(t.id) + '" style="border:none;background:none;color:#dc2626;cursor:pointer;font-size:11px;">删除</button>' +
           '</div>';
         }).join("");
@@ -878,24 +906,31 @@ export const SMOKEPING_WIDGET_HTML = `<style id="sp-widget-style">
       }
     }
     wrap.querySelector("#spInAddBtn").onclick = async function () {
-      var host = wrap.querySelector("#spInHost").value.trim();
-      if (!host) return alert("请输入目标主机 IP 或域名");
+      var mode = modeSel.value;
+      var host = hostIn.value.trim();
+      if (mode === "manual" && !host) return alert("请输入目标主机 IP 或域名");
+      if (mode === "node" && !tNodeSel.value) return alert("请选择目标节点");
       var nodes = Array.from(wrap.querySelectorAll("#spInNodes input:checked")).map(function (x) { return x.value; });
-      var proto = wrap.querySelector("#spInProto").value;
-      await fetch("/api/plugin/smokeping/admin/targets", {
+      var proto = protoSel.value;
+      var res = await fetch("/api/plugin/smokeping/admin/targets", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: wrap.querySelector("#spInName").value.trim() || (proto.toUpperCase() + " 探测靶点"),
-          host: host,
+          name: wrap.querySelector("#spInName").value.trim(),
+          target_mode: mode,
+          target_node_uuid: mode === "node" ? tNodeSel.value : "",
+          target_ip_version: mode === "node" ? ipVerSel.value : "ipv4",
+          host: mode === "manual" ? host : "",
           probe_type: proto,
           group: wrap.querySelector("#spInGroup").value.trim() || "默认分组",
           node_uuids: nodes,
         }),
       });
+      var j = await res.json();
+      if (!res.ok || !j.ok) return alert(j.error || "保存失败");
       wrap.querySelector("#spInName").value = "";
-      wrap.querySelector("#spInHost").value = "";
+      hostIn.value = "";
       refresh();
     };
     refresh();

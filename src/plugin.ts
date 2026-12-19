@@ -21,7 +21,7 @@
 import { definePlugin, jsonResponse, server, textResponse } from "@komari-monitor/plugin-sdk";
 import type { Client, PluginRequest } from "@komari-monitor/plugin-sdk";
 import { buildBucketFromRtts, computeRangeLegend } from "./stats";
-import { RRA_CONFIG, RangeKey, SmokeStore, SmokeTarget } from "./store";
+import { ProbeType, RRA_CONFIG, RangeKey, SmokeStore, SmokeTarget } from "./store";
 import { renderSmokeSvg } from "./svg";
 import { SMOKEPING_WIDGET_HTML } from "./widget";
 
@@ -114,7 +114,7 @@ async function maybeSendAlert(target: SmokeTarget, nodeUuid: string, lossPct: nu
         await server.call("admin:sendNotification", {
           event: {
             event: "SmokePing 丢包告警",
-            message: `节点 [${nodeName}] 探测 [${target.name}] (${target.host}) 连续 ${prev.consecutive_bad} 轮丢包率达 ${lossPct.toFixed(1)}%`,
+            message: `节点 [${nodeName}] 探测 [${target.name}] 连续 ${prev.consecutive_bad} 轮丢包率达 ${lossPct.toFixed(1)}%`,
             emoji: "🚨",
             time: new Date().toISOString(),
             clients: [{ uuid: nodeUuid }],
@@ -135,11 +135,34 @@ async function maybeSendAlert(target: SmokeTarget, nodeUuid: string, lossPct: nu
   }
 }
 
+function resolveTargetForProbe(
+  t: SmokeTarget,
+  nodesMap: Record<string, Client>
+): { host: string; probeType: ProbeType } | null {
+  if (t.target_mode === "node") {
+    const targetNode = nodesMap[t.target_node_uuid];
+    if (!targetNode) return null;
+    const rawIp = t.target_ip_version === "ipv6"
+      ? String(targetNode.ipv6 || "").trim()
+      : String(targetNode.ipv4 || "").trim();
+    if (!rawIp) return null;
+    let probeType: ProbeType = t.probe_type;
+    if (t.target_ip_version === "ipv6" && probeType === "icmp") probeType = "icmp6";
+    if (t.target_ip_version === "ipv4" && probeType === "icmp6") probeType = "icmp";
+    return { host: rawIp, probeType };
+  }
+  const host = String(t.host || "").trim();
+  if (!host) return null;
+  return { host, probeType: t.probe_type };
+}
+
 function redactTarget(t: SmokeTarget) {
   return {
     id: t.id,
     name: t.name,
     group: t.group,
+    target_mode: t.target_mode || "manual",
+    target_ip_version: t.target_mode === "node" ? (t.target_ip_version || "ipv4") : undefined,
     probe_type: t.probe_type,
     step_sec: t.step_sec,
     pings: t.pings,
@@ -196,7 +219,7 @@ definePlugin({
 
     // 2. 健康检查
     server.route("GET", "/api/plugin/smokeping/health", (_req, res) => {
-      jsonResponse(res, { ok: true, plugin: "smokeping", version: "0.2.3", time: Math.floor(Date.now() / 1000) });
+      jsonResponse(res, { ok: true, plugin: "smokeping", version: "0.2.4", time: Math.floor(Date.now() / 1000) });
     });
 
     // 2.5 直接渲染 SVG 图片（可直接用于 <img> 标签或下载）
@@ -236,25 +259,31 @@ definePlugin({
     });
 
     // 3. Agent 拉取自己待执行的 SmokePing 靶点列表
-    server.route("GET", "/api/plugin/smokeping/targets", (req, res) => {
+    server.route("GET", "/api/plugin/smokeping/targets", async (req, res) => {
       const clientUuid = getAgentUuid(req);
       if (!clientUuid) {
         return jsonResponse(res, { ok: false, error: "agent token required" }, 401);
       }
+      const nodesMap = await fetchNodesMap();
       const targets = getStore()
         .getTargets()
         .filter((t) => t.enabled && (t.node_uuids.length === 0 || t.node_uuids.includes(clientUuid)))
-        .map((t) => ({
-          id: t.id,
-          name: t.name,
-          host: t.host,
-          probe_type: t.probe_type,
-          port: t.port,
-          step_sec: t.step_sec,
-          pings: t.pings,
-          ping_interval_ms: t.ping_interval_ms,
-          timeout_ms: t.timeout_ms,
-        }));
+        .map((t) => {
+          const resolved = resolveTargetForProbe(t, nodesMap);
+          if (!resolved) return null;
+          return {
+            id: t.id,
+            name: t.name,
+            host: resolved.host,
+            probe_type: resolved.probeType,
+            port: t.port,
+            step_sec: t.step_sec,
+            pings: t.pings,
+            ping_interval_ms: t.ping_interval_ms,
+            timeout_ms: t.timeout_ms,
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
       jsonResponse(res, { ok: true, client_uuid: clientUuid, server_time: Math.floor(Date.now() / 1000), targets });
     });
 
@@ -358,16 +387,58 @@ definePlugin({
         region: String(n.region || ""),
         os: String(n.os || ""),
         arch: String(n.arch || ""),
+        ipv4: String(n.ipv4 || ""),
+        ipv6: String(n.ipv6 || ""),
       }));
-      jsonResponse(res, { ok: true, targets: getStore().getTargets(), nodes, config: cfg });
+      const targets = getStore().getTargets().map((t) => {
+        const resolved = resolveTargetForProbe(t, nodesMap);
+        return {
+          ...t,
+          target_mode: t.target_mode || "manual",
+          target_ip_version: t.target_ip_version || "ipv4",
+          resolved_host: resolved?.host || "",
+        };
+      });
+      jsonResponse(res, { ok: true, targets, nodes, config: cfg });
     });
 
     // 8. 管理端：新建或更新靶点
     server.route("POST", "/api/plugin/smokeping/admin/targets", async (req, res) => {
       if (!isAdmin(req)) return jsonResponse(res, { ok: false, error: "admin required" }, 403);
       const body = parseJsonBody<Partial<SmokeTarget>>(req);
-      if (!body || !String(body.host || "").trim()) {
-        return jsonResponse(res, { ok: false, error: "host is required" }, 400);
+      if (!body) {
+        return jsonResponse(res, { ok: false, error: "invalid json" }, 400);
+      }
+      const mode = body.target_mode === "node" ? "node" : "manual";
+      if (mode === "node") {
+        const targetNodeUuid = String(body.target_node_uuid || "").trim();
+        if (!targetNodeUuid) {
+          return jsonResponse(res, { ok: false, error: "target_node_uuid is required" }, 400);
+        }
+        const nodesMap = await fetchNodesMap();
+        const targetNode = nodesMap[targetNodeUuid];
+        if (!targetNode) {
+          return jsonResponse(res, { ok: false, error: "target node not found" }, 400);
+        }
+        const ipVer = body.target_ip_version === "ipv6" ? "ipv6" : "ipv4";
+        const ipVal = ipVer === "ipv6" ? String(targetNode.ipv6 || "").trim() : String(targetNode.ipv4 || "").trim();
+        if (!ipVal) {
+          return jsonResponse(res, { ok: false, error: `selected node has no ${ipVer.toUpperCase()} address` }, 400);
+        }
+        body.target_mode = "node";
+        body.target_node_uuid = targetNodeUuid;
+        body.target_ip_version = ipVer;
+        if (!body.probe_type || body.probe_type === "icmp" || body.probe_type === "icmp6") {
+          body.probe_type = ipVer === "ipv6" ? "icmp6" : "icmp";
+        }
+        if (!String(body.name || "").trim()) {
+          body.name = `${targetNode.name} (${ipVer.toUpperCase()})`;
+        }
+      } else {
+        if (!String(body.host || "").trim()) {
+          return jsonResponse(res, { ok: false, error: "host is required" }, 400);
+        }
+        body.target_mode = "manual";
       }
       const cfg = await server.getConfig<Record<string, unknown>>().catch((): Record<string, unknown> => ({}));
       if (!String(body.name || "").trim()) {
