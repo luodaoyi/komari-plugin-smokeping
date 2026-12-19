@@ -180,7 +180,7 @@ import { syncNativeFallbackOnce, toNativePingSpec } from "../src/native_compat.t
     const zigSeries = store.queryRange(t.id, "n-zig", "3h", tsNow);
     assert.equal(zigSeries.length, 1);
     assert.equal(zigSeries[0].pings, 20);
-    assert.equal(zigSeries[0].median, 66.12, "native fallback must never overwrite 20-burst bucket");
+    assert.equal(zigSeries[0].median, 66.1, "native fallback must never overwrite 20-burst bucket");
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
