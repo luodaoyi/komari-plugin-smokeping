@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { buildBucketFromRtts, computeRangeLegend, mergeBuckets } from "../src/stats.ts";
-import { SmokeStore } from "../src/store.ts";
-import { renderSmokeSvg } from "../src/svg.ts";
-import { syncNativeFallbackOnce, toNativePingSpec } from "../src/native_compat.ts";
+import { buildBucketFromRtts, computeRangeLegend, mergeBuckets } from "../src/server/utils/stats.ts";
+import { SmokeStore } from "../src/server/storage/store.ts";
+import { renderSmokeSvg } from "../src/server/render/svg.ts";
+import { syncNativeFallbackOnce, toNativePingSpec } from "../src/server/services/native_compat.ts";
+import { resolveEffectiveUiSettings } from "../src/server/services/ui_config.ts";
 
 // 1. 统计数学单测：20 包样本 + 丢包 + 21 阶分位数
 {
@@ -42,11 +43,19 @@ import { syncNativeFallbackOnce, toNativePingSpec } from "../src/native_compat.t
   assert.equal(m.q?.[20], 140);
 }
 
-// 4. SmokeStore 4 级 RRA 写入、滚存、重启重读与 400 天裁剪验证
+// 4. SmokeStore 4 级 RRA 写入、滚存、重启重读与 UI 默认样式配置验证
 {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "komari-sp-test-"));
   try {
     const store = new SmokeStore(tmpDir);
+    assert.equal(store.getUiSettings().default_ui_style, "liquid-glass");
+    const eff1 = resolveEffectiveUiSettings(store, {});
+    assert.equal(eff1.default_ui_style, "liquid-glass");
+    const eff2 = resolveEffectiveUiSettings(store, { ui_style: "classic" });
+    assert.equal(eff2.default_ui_style, "classic");
+    store.saveUiSettings({ default_ui_style: "liquid-glass" });
+    assert.equal(resolveEffectiveUiSettings(store, { ui_style: "classic" }).default_ui_style, "liquid-glass");
+
     const t = store.upsertTarget({
       name: "AWS SG IPv6",
       group: "新加坡线路",
@@ -59,7 +68,6 @@ import { syncNativeFallbackOnce, toNativePingSpec } from "../src/native_compat.t
     assert.equal(t.probe_type, "icmp6");
     assert.equal(store.getTargets().length, 1);
 
-    // 写入 120 分钟跨度（2 小时）验证 1m -> 5m -> 30m -> 2h 自动滚存
     const nowMin = Math.floor(Date.now() / 60000) * 60;
     for (let i = 119; i >= 0; i--) {
       const ts = nowMin - i * 60;
@@ -67,7 +75,6 @@ import { syncNativeFallbackOnce, toNativePingSpec } from "../src/native_compat.t
       store.ingestBucket(t.id, "node-router", b, i === 0);
     }
 
-    // 模拟重启后从磁盘重新加载
     const store2 = new SmokeStore(tmpDir);
     const q3h = store2.queryRange(t.id, "node-router", "3h", nowMin);
     const q24h = store2.queryRange(t.id, "node-router", "24h", nowMin);
@@ -119,7 +126,7 @@ import { syncNativeFallbackOnce, toNativePingSpec } from "../src/native_compat.t
   }
 }
 
-// 5. 原版 Komari Agent 降级兼容单测（复用已有原生任务 + 补充客户端 + 不覆盖 20 连发高精度数据）
+// 5. 原版 Komari Agent 降级兼容单测
 (async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "komari-sp-compat-"));
   try {
@@ -134,7 +141,6 @@ import { syncNativeFallbackOnce, toNativePingSpec } from "../src/native_compat.t
       node_uuids: ["n-old", "n-zig"],
     });
     const tsNow = Math.floor(Date.now() / 60000) * 60;
-    // n-zig 上报了 20 连发高精度桶
     store.ingestBucket(t.id, "n-zig", buildBucketFromRtts(tsNow, Array(20).fill(66.12), 20, 0), true);
 
     const nativeTasks = [
@@ -171,7 +177,7 @@ import { syncNativeFallbackOnce, toNativePingSpec } from "../src/native_compat.t
       nowSec: tsNow,
     });
 
-    assert.equal(edited, true, "missing stock client should be appended to matching native ping task");
+    assert.equal(edited, true);
     assert.ok(nativeTasks[0].clients.includes("n-old"));
     assert.equal(res.syncedTasks, 1);
 
@@ -184,7 +190,7 @@ import { syncNativeFallbackOnce, toNativePingSpec } from "../src/native_compat.t
     const zigSeries = store.queryRange(t.id, "n-zig", "3h", tsNow);
     assert.equal(zigSeries.length, 1);
     assert.equal(zigSeries[0].pings, 20);
-    assert.equal(zigSeries[0].median, 66.1, "native fallback must never overwrite 20-burst bucket");
+    assert.equal(zigSeries[0].median, 66.1);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

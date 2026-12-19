@@ -1,15 +1,10 @@
 /**
  * 原版 Komari Agent 降级兼容引擎
- *
- * 无需用户更换或升级 Agent：
- * 1. 自动匹配或创建 Komari 原生 PingTask（admin:getAllPingTasks / addPingTask / editPingTask）
- * 2. 定时从 public:getPingRecords 拉取原生单包延迟记录写入 SmokePing RRA（pings=1）
- * 3. 若节点已安装带 20 连发探针的 Zig Agent，20 连发高精度数据（pings>1）始终优先，绝不被原生单包覆盖
  */
 
 import type { Client } from "@komari-monitor/plugin-sdk";
-import { buildBucketFromRtts } from "./stats";
-import { ProbeType, SmokeStore, SmokeTarget } from "./store";
+import { buildBucketFromRtts } from "../utils/stats";
+import { ProbeType, SmokeStore, SmokeTarget } from "../storage/store";
 
 export interface NativePingTask {
   id: number;
@@ -45,10 +40,7 @@ export function toNativePingSpec(
 ): { type: "icmp" | "tcp" | "http"; target: string } {
   const h = host.trim();
   if (probeType === "http") {
-    return {
-      type: "http",
-      target: /^https?:\/\//i.test(h) ? h : `http://${h}`,
-    };
+    return { type: "http", target: /^https?:\/\//i.test(h) ? h : `http://${h}` };
   }
   if (probeType === "tcp") {
     const clean = h.replace(/^\[|\]$/g, "");
@@ -60,7 +52,6 @@ export function toNativePingSpec(
     }
     return { type: "tcp", target: h.includes(":") ? h : `${h}:80` };
   }
-  // icmp / icmp6 -> Komari 原生 type="icmp"（IPv6 自动加方括号）
   const bare = h.replace(/^\[|\]$/g, "");
   return {
     type: "icmp",
@@ -71,9 +62,7 @@ export function toNativePingSpec(
 export function normalizeNativeTargetKey(type: string, target: string): string {
   const t = String(type || "icmp").toLowerCase();
   const raw = String(target || "").trim().toLowerCase();
-  if (t === "icmp") {
-    return `icmp:${raw.replace(/^\[|\]$/g, "")}`;
-  }
+  if (t === "icmp") return `icmp:${raw.replace(/^\[|\]$/g, "")}`;
   return `${t}:${raw}`;
 }
 
@@ -119,9 +108,7 @@ export async function syncNativeFallbackOnce(params: {
     const wantKey = normalizeNativeTargetKey(spec.type, spec.target);
     const desiredClients = t.node_uuids.length > 0 ? t.node_uuids : allNodeUuids;
 
-    let matched = t.native_task_id
-      ? allTasks.find((x) => x.id === t.native_task_id)
-      : undefined;
+    let matched = t.native_task_id ? allTasks.find((x) => x.id === t.native_task_id) : undefined;
     if (!matched) {
       matched = allTasks.find((x) => normalizeNativeTargetKey(x.type, x.target) === wantKey);
     }
@@ -184,7 +171,6 @@ export async function syncNativeFallbackOnce(params: {
     if (!matched) continue;
     syncedTasks += 1;
 
-    // 哪些绑定节点最近 3 轮内没有 20 连发高精度数据，才走原生记录降级回填
     const fallbackClients = new Set<string>();
     const staleThreshold = Math.max(180, (t.step_sec || 60) * 3);
     for (const u of desiredClients) {
@@ -202,14 +188,11 @@ export async function syncNativeFallbackOnce(params: {
         hours: String(hoursBack),
         max_count: hoursBack > 2 ? 20000 : 2000,
       });
-      if (recResp && Array.isArray(recResp.records)) {
-        records = recResp.records;
-      }
+      if (recResp && Array.isArray(recResp.records)) records = recResp.records;
     } catch {
       continue;
     }
 
-    // 按 (client, 1分钟槽位) 聚合
     const grouped = new Map<string, Map<number, number[]>>();
     for (const r of records) {
       if (!r || !fallbackClients.has(r.client)) continue;
@@ -234,21 +217,15 @@ export async function syncNativeFallbackOnce(params: {
         const okRtts = vals.filter((v) => Number.isFinite(v) && v >= 0);
         const loss = vals.length - okRtts.length;
         const bucket = buildBucketFromRtts(ts1m, okRtts, vals.length, loss);
-        const wrote = store.ingestNativeBucket(t.id, clientUuid, bucket, false);
-        if (wrote) {
+        if (store.ingestNativeBucket(t.id, clientUuid, bucket, false)) {
           dirty = true;
           ingestedBuckets += 1;
         }
       }
-      if (dirty) {
-        store.flushSeries(t.id, clientUuid);
-      }
+      if (dirty) store.flushSeries(t.id, clientUuid);
     }
   }
 
-  if (targetsChanged) {
-    store.saveTargets(allTargets);
-  }
-
+  if (targetsChanged) store.saveTargets(allTargets);
   return { syncedTasks, ingestedBuckets };
 }

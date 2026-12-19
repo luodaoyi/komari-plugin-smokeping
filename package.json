@@ -1,23 +1,35 @@
 {
   "name": "komari-plugin-smokeping",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "private": true,
-  "description": "SmokePing 风格多样本突发延迟抖动与丢包监控 Komari 插件（支持 3h/30h/10d/400d 烟雾图与 Zig Agent 20 连发协同）。",
+  "description": "SmokePing 风格多样本突发延迟抖动与丢包监控 Komari 插件（React 19 + Liquid Glass 液态玻璃 / 经典实色双样式）。",
   "scripts": {
+    "build:web": "node scripts/build-web.mjs",
     "check": "komari-plugin-dev check",
     "build": "komari-plugin-dev build",
     "pack": "komari-plugin-dev pack",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit",
     "test": "esbuild tests/run.mjs --bundle --platform=node --format=cjs --outfile=/tmp/komari-sp-test.cjs && node /tmp/komari-sp-test.cjs"
   },
   "komari": {
-    "source": "src/plugin.ts"
+    "source": "src/server/plugin.ts",
+    "buildAssets": "node scripts/build-web.mjs"
   },
   "dependencies": {
-    "@komari-monitor/plugin-sdk": "^1.4.1"
+    "@komari-monitor/plugin-sdk": "^1.4.1",
+    "@ui-sdk/core": "^0.1.0-beta.13",
+    "@ui-sdk/react": "^0.1.0-beta.13",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@komari-monitor/plugin-dev": "^1.4.1",
-    "typescript": "^5.0.0"
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.0.0",
+    "vite": "^6.4.6"
   }
 }

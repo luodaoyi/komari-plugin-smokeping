@@ -3,14 +3,11 @@
  *
  * - targets.json: 探测靶点配置
  * - series/<target_id>__<node_uuid>.json: 四级 RRA 环形时间序列
- *   - r1m :   60s 粒度，保留   360 点（6 小时，支撑 3h 图）
- *   - r5m :  300s 粒度，保留   432 点（36 小时，支撑 30h 图）
- *   - r30m: 1800s 粒度，保留   576 点（12 天，支撑 10d 图）
- *   - r2h : 7200s 粒度，保留  4800 点（400 天，支撑 400d 图）
  * - alerts.json: 连续丢包告警状态与冷却记录
+ * - ui-settings.json: 前端默认样式与主题模式持久化
  */
 
-import { SmokeBucket, mergeBuckets } from "./stats";
+import { SmokeBucket, mergeBuckets } from "../utils/stats";
 
 declare const require: (name: string) => any;
 const fs = require("fs");
@@ -20,6 +17,15 @@ export type ProbeType = "icmp" | "icmp6" | "tcp" | "http";
 export type TargetMode = "manual" | "node";
 export type IpVersion = "ipv4" | "ipv6";
 export type RangeKey = "3h" | "24h" | "3d" | "7d" | "30d" | "30h" | "10d" | "400d";
+export type UiStyle = "liquid-glass" | "classic";
+export type ThemeMode = "auto" | "light" | "dark";
+
+export interface UiSettings {
+  default_ui_style: UiStyle;
+  default_theme_mode: ThemeMode;
+  last_config_ui_style?: string;
+  updated_at: number;
+}
 
 export interface SmokeTarget {
   id: string;
@@ -96,10 +102,19 @@ function writeJsonAtomic(filePath: string, data: unknown): void {
   fs.renameSync(tmp, filePath);
 }
 
+export function normalizeUiStyle(raw: unknown): UiStyle {
+  return raw === "classic" ? "classic" : "liquid-glass";
+}
+
+export function normalizeThemeMode(raw: unknown): ThemeMode {
+  return raw === "light" || raw === "dark" ? raw : "auto";
+}
+
 export class SmokeStore {
   private readonly root: string;
   private readonly targetsFile: string;
   private readonly alertsFile: string;
+  private readonly uiSettingsFile: string;
   private readonly seriesDir: string;
   private readonly cache = new Map<string, SeriesArchive>();
 
@@ -107,10 +122,33 @@ export class SmokeStore {
     this.root = storageDir;
     this.targetsFile = path.join(this.root, "targets.json");
     this.alertsFile = path.join(this.root, "alerts.json");
+    this.uiSettingsFile = path.join(this.root, "ui-settings.json");
     this.seriesDir = path.join(this.root, "series");
     if (!fs.existsSync(this.seriesDir)) {
       fs.mkdirSync(this.seriesDir, { recursive: true });
     }
+  }
+
+  getUiSettings(): UiSettings {
+    const raw = readJson<Partial<UiSettings>>(this.uiSettingsFile, {});
+    return {
+      default_ui_style: normalizeUiStyle(raw.default_ui_style),
+      default_theme_mode: normalizeThemeMode(raw.default_theme_mode),
+      last_config_ui_style: typeof raw.last_config_ui_style === "string" ? raw.last_config_ui_style : undefined,
+      updated_at: Number(raw.updated_at || 0),
+    };
+  }
+
+  saveUiSettings(input: Partial<UiSettings>): UiSettings {
+    const prev = this.getUiSettings();
+    const next: UiSettings = {
+      default_ui_style: input.default_ui_style !== undefined ? normalizeUiStyle(input.default_ui_style) : prev.default_ui_style,
+      default_theme_mode: input.default_theme_mode !== undefined ? normalizeThemeMode(input.default_theme_mode) : prev.default_theme_mode,
+      last_config_ui_style: input.last_config_ui_style !== undefined ? input.last_config_ui_style : prev.last_config_ui_style,
+      updated_at: Math.floor(Date.now() / 1000),
+    };
+    writeJsonAtomic(this.uiSettingsFile, next);
+    return next;
   }
 
   getTargets(): SmokeTarget[] {
@@ -178,11 +216,8 @@ export class SmokeStore {
       updated_at: now,
     };
 
-    if (idx >= 0) {
-      targets[idx] = clean;
-    } else {
-      targets.push(clean);
-    }
+    if (idx >= 0) targets[idx] = clean;
+    else targets.push(clean);
     this.saveTargets(targets);
     return clean;
   }
@@ -203,7 +238,7 @@ export class SmokeStore {
           }
         }
       } catch {
-        // ignore cleanup error
+        // ignore
       }
       for (const k of Array.from(this.cache.keys())) {
         if (k.startsWith(prefix)) this.cache.delete(k);
@@ -299,26 +334,17 @@ export class SmokeStore {
     this.rollupInto(arc.r2h, arc.r30m, 7200, ts2h, RRA_CONFIG["400d"].maxPoints);
 
     arc.updated_at = Math.floor(Date.now() / 1000);
-    if (flush) {
-      this.flushSeries(targetId, nodeUuid);
-    }
+    if (flush) this.flushSeries(targetId, nodeUuid);
     return arc;
   }
 
-  /**
-   * 写入原版 Agent 降级单包桶：绝不覆盖同槽位的高精度多包（pings > 1）突发数据，且无变化不写盘
-   */
   ingestNativeBucket(targetId: string, nodeUuid: string, rawBucket: SmokeBucket, flush = true): boolean {
     const arc = this.loadSeries(targetId, nodeUuid);
     const ts1m = Math.floor(rawBucket.ts / 60) * 60;
     const existing = arc.r1m.find((b) => b.ts === ts1m);
     if (existing) {
       if (existing.pings > 1) return false;
-      if (
-        existing.pings === rawBucket.pings &&
-        existing.loss === rawBucket.loss &&
-        existing.median === rawBucket.median
-      ) {
+      if (existing.pings === rawBucket.pings && existing.loss === rawBucket.loss && existing.median === rawBucket.median) {
         return false;
       }
     }
@@ -333,7 +359,7 @@ export class SmokeStore {
 
   queryRange(targetId: string, nodeUuid: string, range: RangeKey, nowSec?: number): SmokeBucket[] {
     const arc = this.loadSeries(targetId, nodeUuid);
-    const cfg = RRA_CONFIG[range] || RRA_CONFIG["3h"];
+    const cfg = RRA_CONFIG[range] || RRA_CONFIG["24h"];
     const arr = arc[cfg.tier] || [];
     const end = nowSec ?? Math.floor(Date.now() / 1000);
     const cutoff = end - cfg.windowSec;

@@ -13,7 +13,7 @@
   },
   "author": "luodaoyi",
   "url": "https://github.com/luodaoyi/komari-plugin-smokeping",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "komari": ">=1.6.0",
   "entry": "script.js",
   "icon": "assets/icon.svg",
@@ -148,6 +148,22 @@
           "zh_CN": "开启后，未升级突发探针的原版 Go / Zig Agent 会自动通过 Komari 原生 Ping 任务采集并出图；升级到 20 连发探针后自动优先使用高精度烟雾分布数据。",
           "zh-CN": "开启后，未升级突发探针的原版 Go / Zig Agent 会自动通过 Komari 原生 Ping 任务采集并出图；升级到 20 连发探针后自动优先使用高精度烟雾分布数据。",
           "en": "Automatically collect Komari native ping records for stock agents; 20-ping burst reports take precedence once upgraded."
+        }
+      },
+      {
+        "key": "ui_style",
+        "name": {
+          "zh_CN": "前端弹窗与展示页默认样式",
+          "zh-CN": "前端弹窗与展示页默认样式",
+          "en": "Default Frontend UI Style"
+        },
+        "type": "select",
+        "options": "liquid-glass,classic",
+        "default": "liquid-glass",
+        "help": {
+          "zh_CN": "liquid-glass 为液态玻璃 WebGL2 折射风格，classic 为经典高锐度实色风格；前端访客仍可在界面右上角自行切换。",
+          "zh-CN": "liquid-glass 为液态玻璃 WebGL2 折射风格，classic 为经典高锐度实色风格；前端访客仍可在界面右上角自行切换。",
+          "en": "liquid-glass (WebGL2 refraction) or classic (crisp solid surface). Visitors can also override locally."
         }
       },
       {

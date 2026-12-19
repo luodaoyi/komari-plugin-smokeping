@@ -3,8 +3,8 @@
  * 可直接作为 <img src="/api/plugin/smokeping/chart.svg?..."> 图片嵌入任意页面
  */
 
-import { SmokeBucket, computeRangeLegend } from "./stats";
-import { RangeKey, SmokeTarget } from "./store";
+import { SmokeBucket, computeRangeLegend } from "../utils/stats";
+import { RangeKey, SmokeTarget } from "../storage/store";
 
 function esc(s: string): string {
   return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c] || c));
@@ -23,7 +23,7 @@ function lossColor(lossPct: number): string {
 function fmtTimeShort(ts: number, range: RangeKey): string {
   const d = new Date(ts * 1000);
   const pad = (n: number) => String(n).padStart(2, "0");
-  if (range === "3h" || range === "30h") {
+  if (range === "3h" || range === "24h" || range === "30h") {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
   return `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -78,13 +78,11 @@ export function renderSmokeSvg(opts: {
   parts.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`);
   parts.push(`<rect width="${W}" height="${H}" rx="12" fill="${bg}" stroke="${panelBorder}"/>`);
 
-  // Header（不输出真实 host IP/域名，保护隐私）
   const title = `${opts.target.name} · ${opts.nodeName} (${opts.range})`;
   const sub = `${opts.target.probe_type.toUpperCase()} · ${opts.target.pings} pings/${opts.target.step_sec}s`;
   parts.push(`<text x="18" y="24" fill="${textMain}" font-family="system-ui,sans-serif" font-size="13" font-weight="700">${esc(title)}</text>`);
   parts.push(`<text x="${W - 18}" y="24" text-anchor="end" fill="${textMuted}" font-family="system-ui,sans-serif" font-size="11">${esc(sub)}</text>`);
 
-  // Y grid
   for (let i = 0; i <= 4; i++) {
     const val = (yMax * i) / 4;
     const y = yOf(val).toFixed(1);
@@ -92,7 +90,6 @@ export function renderSmokeSvg(opts: {
     parts.push(`<text x="${padL - 8}" y="${(Number(y) + 3).toFixed(1)}" text-anchor="end" fill="${textMuted}" font-family="monospace" font-size="10">${Math.round(val)}ms</text>`);
   }
 
-  // X grid
   for (let i = 0; i <= 5; i++) {
     const ts = startTs + (opts.windowSec * i) / 5;
     const x = xOf(ts).toFixed(1);
@@ -112,7 +109,6 @@ export function renderSmokeSvg(opts: {
     }
 
     const maxGap = Math.max(180, opts.stepSec * 3.5);
-    // 10-band smoke shading
     for (let k = 0; k < 10; k++) {
       const alpha = (0.055 + (k / 10) * 0.045).toFixed(3);
       const loIdx = k;
@@ -121,9 +117,7 @@ export function renderSmokeSvg(opts: {
       const flush = () => {
         if (run.length < 1) return;
         const pts: string[] = [];
-        for (const b of run) {
-          pts.push(`${xOf(b.ts).toFixed(1)},${yOf(b.q![hiIdx]).toFixed(1)}`);
-        }
+        for (const b of run) pts.push(`${xOf(b.ts).toFixed(1)},${yOf(b.q![hiIdx]).toFixed(1)}`);
         for (let i = run.length - 1; i >= 0; i--) {
           const b = run[i];
           pts.push(`${xOf(b.ts).toFixed(1)},${yOf(b.q![loIdx]).toFixed(1)}`);
@@ -132,17 +126,13 @@ export function renderSmokeSvg(opts: {
         run = [];
       };
       for (const b of buckets) {
-        if (!b.q || b.q.length !== 21) {
-          flush();
-          continue;
-        }
+        if (!b.q || b.q.length !== 21) { flush(); continue; }
         if (run.length && b.ts - run[run.length - 1].ts > maxGap) flush();
         run.push(b);
       }
       flush();
     }
 
-    // Median segments colored by loss
     for (let i = 1; i < buckets.length; i++) {
       const prev = buckets[i - 1];
       const cur = buckets[i];
@@ -154,7 +144,6 @@ export function renderSmokeSvg(opts: {
     }
   }
 
-  // Footer legend & GitHub credit
   const medAvg = legend.median_avg !== null ? `${legend.median_avg.toFixed(1)}ms` : "-";
   const medMin = legend.median_min !== null ? `${legend.median_min.toFixed(1)}ms` : "-";
   const medMax = legend.median_max !== null ? `${legend.median_max.toFixed(1)}ms` : "-";

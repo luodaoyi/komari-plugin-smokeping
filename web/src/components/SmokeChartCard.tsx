@@ -1,0 +1,382 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import {
+  createInitialChartState,
+  drawSmokeCanvas,
+  fmtFullTime,
+  type ChartColors,
+  type ChartMeta,
+  type ChartState,
+} from "../shared/chart-engine";
+import type { SeriesRangeData, SmokeBucket, UiStyle } from "../shared/types";
+import { CardShell } from "./GlassShell";
+
+export interface SmokeChartCardProps {
+  title: string;
+  metaText: string;
+  rangeData?: SeriesRangeData;
+  serverTime: number;
+  uiStyle: UiStyle;
+  isLight: boolean;
+  height?: number;
+  activeId: string | null;
+  cardId: string;
+  onActivate: (id: string | null) => void;
+  showMinMaxFull?: boolean;
+}
+
+function fmtMs(v: number | null | undefined): string {
+  return v === null || v === undefined ? "-" : `${v.toFixed(1)} ms`;
+}
+
+export function SmokeChartCard({
+  title,
+  metaText,
+  rangeData,
+  serverTime,
+  uiStyle,
+  isLight,
+  height = 186,
+  activeId,
+  cardId,
+  onActivate,
+  showMinMaxFull = false,
+}: SmokeChartCardProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stateRef = useRef<ChartState>(createInitialChartState(rangeData, serverTime));
+  const metaRef = useRef<ChartMeta | null>(null);
+  const [hoverInfo, setHoverInfo] = useState<{ x: number; y: number; bucket: SmokeBucket } | null>(null);
+
+  const isActive = activeId === cardId;
+
+  const getColors = useCallback((): ChartColors => {
+    if (isLight) {
+      return {
+        chartBg: "#ffffff",
+        gridColor: "rgba(113, 113, 122, 0.24)",
+        textColor: "#52525b",
+        smokeRgb: "15, 23, 42",
+      };
+    }
+    return {
+      chartBg: "#080a0e",
+      gridColor: "rgba(148, 163, 184, 0.22)",
+      textColor: "#8b8b95",
+      smokeRgb: "226, 232, 240",
+    };
+  }, [isLight]);
+
+  const redraw = useCallback(() => {
+    const cv = canvasRef.current;
+    if (!cv) return;
+    stateRef.current.active = isActive;
+    metaRef.current = drawSmokeCanvas(cv, stateRef.current, getColors(), height);
+  }, [getColors, height, isActive]);
+
+  useEffect(() => {
+    stateRef.current = createInitialChartState(rangeData, serverTime);
+    stateRef.current.active = isActive;
+    redraw();
+  }, [rangeData, serverTime]);
+
+  useEffect(() => {
+    if (!isActive) {
+      stateRef.current.dragging = false;
+      stateRef.current.hoverBest = null;
+      setHoverInfo(null);
+    }
+    redraw();
+  }, [isActive, isLight, uiStyle, redraw]);
+
+  useEffect(() => {
+    const cv = canvasRef.current;
+    if (!cv) return;
+    const ro = new ResizeObserver(() => redraw());
+    if (cv.parentElement) ro.observe(cv.parentElement);
+    return () => ro.disconnect();
+  }, [redraw]);
+
+  const updateHover = useCallback(
+    (clientX: number, clientY: number) => {
+      const cv = canvasRef.current;
+      const m = metaRef.current;
+      if (!cv || !m || !m.buckets.length) return;
+      const rc = cv.getBoundingClientRect();
+      const x = clientX - rc.left;
+      if (x < m.padL || x > m.W - m.padR) {
+        if (stateRef.current.hoverBest) {
+          stateRef.current.hoverBest = null;
+          redraw();
+        }
+        setHoverInfo(null);
+        return;
+      }
+      const targetTs = m.startTs + ((x - m.padL) / m.plotW) * m.spanSec;
+      let best: SmokeBucket | null = null;
+      let dist = Infinity;
+      for (const b of m.buckets) {
+        const d = Math.abs(b.ts - targetTs);
+        if (d < dist) {
+          dist = d;
+          best = b;
+        }
+      }
+      if (!best || dist > Math.max(300, m.spanSec / 38)) {
+        if (stateRef.current.hoverBest) {
+          stateRef.current.hoverBest = null;
+          redraw();
+        }
+        setHoverInfo(null);
+        return;
+      }
+      if (!stateRef.current.hoverBest || stateRef.current.hoverBest.ts !== best.ts) {
+        stateRef.current.hoverBest = best;
+        redraw();
+      }
+      setHoverInfo({
+        x: Math.min(window.innerWidth - 235, clientX + 12),
+        y: Math.min(window.innerHeight - 110, clientY + 12),
+        bucket: best,
+      });
+    },
+    [redraw]
+  );
+
+  useEffect(() => {
+    const cv = canvasRef.current;
+    if (!cv) return;
+    const onWheel = (ev: WheelEvent) => {
+      const st = stateRef.current;
+      if (!isActive || !st.buckets.length) return;
+      ev.preventDefault();
+      const m = metaRef.current;
+      if (!m) return;
+      const rc = cv.getBoundingClientRect();
+      const x = Math.max(m.padL, Math.min(m.W - m.padR, ev.clientX - rc.left));
+      const frac = (x - m.padL) / Math.max(1, m.plotW);
+      const span = st.viewEnd - st.viewStart;
+      const fullSpan = st.fullEnd - st.fullStart;
+      const anchor = st.viewStart + frac * span;
+      const minSpan = Math.max(300, (st.stepSec || 60) * 5);
+      const factor = ev.deltaY < 0 ? 0.78 : 1.28;
+      const newSpan = Math.max(minSpan, Math.min(fullSpan, span * factor));
+      let ns = anchor - frac * newSpan;
+      let ne = ns + newSpan;
+      if (ns < st.fullStart) {
+        ns = st.fullStart;
+        ne = ns + newSpan;
+      }
+      if (ne > st.fullEnd) {
+        ne = st.fullEnd;
+        ns = Math.max(st.fullStart, ne - newSpan);
+      }
+      st.viewStart = ns;
+      st.viewEnd = ne;
+      redraw();
+    };
+    cv.addEventListener("wheel", onWheel, { passive: false });
+    return () => cv.removeEventListener("wheel", onWheel);
+  }, [isActive, redraw]);
+
+  const lg = rangeData?.legend;
+  const hasData = (rangeData?.buckets?.length || 0) > 0;
+
+  return (
+    <CardShell uiStyle={uiStyle} isLight={isLight} active={isActive} className="sp-chart-card-item">
+      <div className="h-10 px-3 border-b border-[var(--sp-border-soft)] flex items-center justify-between gap-2 shrink-0 flex-nowrap">
+        <div
+          className="text-[12.5px] font-semibold text-[var(--sp-text)] min-w-0 flex-1 truncate"
+          title={title}
+        >
+          {title}
+        </div>
+        <div className="font-mono text-[11px] text-[var(--sp-subtle)] font-medium whitespace-nowrap shrink-0">
+          {metaText}
+        </div>
+      </div>
+
+      <div
+        className="px-3.5 py-2.5 shrink-0"
+        style={{ background: isLight ? "#ffffff" : "#080a0e" }}
+      >
+        <canvas
+          ref={canvasRef}
+          data-sp-canvas={cardId}
+          className="block"
+          style={{
+            cursor: !hasData
+              ? "default"
+              : !isActive
+              ? "pointer"
+              : stateRef.current.dragging
+              ? "grabbing"
+              : "grab",
+          }}
+          onPointerDown={(ev) => {
+            const st = stateRef.current;
+            if (ev.button !== 0 || !st.buckets.length) return;
+            if (!isActive) {
+              onActivate(cardId);
+              updateHover(ev.clientX, ev.clientY);
+              return;
+            }
+            ev.currentTarget.setPointerCapture(ev.pointerId);
+            st.dragging = true;
+            st.dragStartX = ev.clientX;
+            st.dragOrigStart = st.viewStart;
+            st.dragOrigEnd = st.viewEnd;
+            redraw();
+          }}
+          onPointerMove={(ev) => {
+            if (!isActive) return;
+            const st = stateRef.current;
+            const m = metaRef.current;
+            if (st.dragging && ev.currentTarget.hasPointerCapture(ev.pointerId)) {
+              const span = st.dragOrigEnd - st.dragOrigStart;
+              const fullSpan = st.fullEnd - st.fullStart;
+              const plotW = m ? m.plotW : 500;
+              const dt = -((ev.clientX - st.dragStartX) / Math.max(1, plotW)) * span;
+              let ns = st.dragOrigStart + dt;
+              let ne = st.dragOrigEnd + dt;
+              if (ns < st.fullStart) {
+                ns = st.fullStart;
+                ne = ns + span;
+              }
+              if (ne > st.fullEnd) {
+                ne = st.fullEnd;
+                ns = Math.max(st.fullStart, ne - span);
+              }
+              if (span >= fullSpan - 1) {
+                ns = st.fullStart;
+                ne = st.fullEnd;
+              }
+              st.viewStart = ns;
+              st.viewEnd = ne;
+              setHoverInfo(null);
+              redraw();
+              return;
+            }
+            updateHover(ev.clientX, ev.clientY);
+          }}
+          onPointerUp={(ev) => {
+            const st = stateRef.current;
+            if (st.dragging) {
+              st.dragging = false;
+              try {
+                ev.currentTarget.releasePointerCapture(ev.pointerId);
+              } catch {
+                // ignore
+              }
+              redraw();
+            }
+          }}
+          onPointerCancel={(ev) => {
+            const st = stateRef.current;
+            if (st.dragging) {
+              st.dragging = false;
+              try {
+                ev.currentTarget.releasePointerCapture(ev.pointerId);
+              } catch {
+                // ignore
+              }
+              redraw();
+            }
+          }}
+          onDoubleClick={() => {
+            if (!isActive) return;
+            const st = stateRef.current;
+            st.viewStart = st.fullStart;
+            st.viewEnd = st.fullEnd;
+            redraw();
+          }}
+          onMouseLeave={() => {
+            setHoverInfo(null);
+            if (stateRef.current.hoverBest) {
+              stateRef.current.hoverBest = null;
+              redraw();
+            }
+          }}
+        />
+      </div>
+
+      <div className="mt-auto min-h-[46px] px-3 py-2 border-t border-[var(--sp-border-soft)] bg-[var(--sp-surface)]/80 flex flex-wrap content-start gap-x-3 gap-y-1.5 text-[11px] font-mono text-[var(--sp-muted)]">
+        {lg ? (
+          <>
+            <span>
+              均值 <b className="text-[var(--sp-text)]">{fmtMs(lg.median_avg)}</b>
+            </span>
+            {showMinMaxFull ? (
+              <>
+                <span>
+                  最小 <b className="text-[var(--sp-text)]">{fmtMs(lg.median_min)}</b>
+                </span>
+                <span>
+                  最大 <b className="text-[var(--sp-text)]">{fmtMs(lg.median_max)}</b>
+                </span>
+                <span>
+                  最新 <b className="text-[var(--sp-text)]">{fmtMs(lg.median_now)}</b>
+                </span>
+              </>
+            ) : (
+              <span>
+                范围{" "}
+                <b className="text-[var(--sp-text)]">
+                  {lg.median_min ?? "-"}~{lg.median_max ?? "-"} ms
+                </b>
+              </span>
+            )}
+            <span>
+              丢包{" "}
+              <b className="text-[var(--sp-text)]">
+                {lg.loss_avg !== null && lg.loss_avg !== undefined ? `${lg.loss_avg.toFixed(2)}%` : "-"}
+              </b>
+            </span>
+            <span>
+              σ{" "}
+              <b className="text-[var(--sp-text)]">
+                {lg.stddev_avg !== null && lg.stddev_avg !== undefined ? `${lg.stddev_avg.toFixed(2)} ms` : "-"}
+              </b>
+            </span>
+          </>
+        ) : (
+          <span>暂无统计</span>
+        )}
+        <span className="ml-auto opacity-80 whitespace-nowrap">
+          {isActive ? "已激活 · 滚轮缩放 · 拖动平移 · 双击重置 · Esc退出" : "点击图表启用缩放/拖动"}
+        </span>
+      </div>
+
+      {hoverInfo &&
+        createPortal(
+          <div
+            className="fixed z-[99999] pointer-events-none px-2.5 py-2 rounded-md text-[11px] leading-relaxed font-mono shadow-lg border"
+            style={{
+              left: hoverInfo.x,
+              top: hoverInfo.y,
+              background: isLight ? "rgba(255,255,255,0.96)" : "rgba(17,19,24,0.96)",
+              borderColor: isLight ? "#d4d4d8" : "#2c313d",
+              color: isLight ? "#09090b" : "#f4f4f5",
+            }}
+          >
+            <div>
+              <b>{fmtFullTime(hoverInfo.bucket.ts)}</b>
+            </div>
+            <div>
+              中位数: <b>{fmtMs(hoverInfo.bucket.median)}</b>
+            </div>
+            {hoverInfo.bucket.q && (
+              <div>
+                P10–P90: {hoverInfo.bucket.q[2]}~{hoverInfo.bucket.q[18]} ms · 全距 {hoverInfo.bucket.q[0]}~
+                {hoverInfo.bucket.q[20]} ms
+              </div>
+            )}
+            <div>
+              丢包: {hoverInfo.bucket.loss}/{hoverInfo.bucket.pings} ({hoverInfo.bucket.loss_pct.toFixed(1)}%) · σ=
+              {hoverInfo.bucket.stddev ?? "-"} ms
+            </div>
+          </div>,
+          document.body
+        )}
+    </CardShell>
+  );
+}
