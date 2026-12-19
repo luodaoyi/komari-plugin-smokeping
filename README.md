@@ -9,6 +9,18 @@
 - **SmokePing 经典烟雾图**：中位实线 + 10 层 20 阶分位烟雾阴影 + SmokePing 丢包色阶条 + 悬停详情 + 四图同屏对比。
 - **零外部依赖前端**：内置亮色经典 / 暗色主题切换，支持公开看板页与管理员靶点配置页。
 
+## 安装方式
+
+### 方式一：通过 Komari 后台「插件市场」自定义源一键安装（推荐）
+在 Komari 1.7.0+ 后台进入 **插件管理 → 插件市场 → 市场源设置**，新增市场源：
+- **名称**：`SmokePing`
+- **URL**：`https://raw.githubusercontent.com/luodaoyi/komari-plugin-smokeping/main/v1.json`
+
+添加后即可在市场中直接搜索安装并自动校验 SHA-256。
+
+### 方式二：手动上传 ZIP
+从 GitHub Releases 下载 `smokeping-x.y.z.zip`，在 Komari 后台「插件管理」页面上传并启用即可。
+
 ## 本地开发与打包
 
 ```bash
