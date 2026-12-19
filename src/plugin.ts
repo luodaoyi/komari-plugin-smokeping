@@ -199,8 +199,19 @@ function buildSummaryPayload(nodesMap: Record<string, Client>) {
 }
 
 function normalizeRange(raw?: string): RangeKey {
-  if (raw === "30h" || raw === "10d" || raw === "400d") return raw;
-  return "3h";
+  if (
+    raw === "3h" ||
+    raw === "24h" ||
+    raw === "3d" ||
+    raw === "7d" ||
+    raw === "30d" ||
+    raw === "30h" ||
+    raw === "10d" ||
+    raw === "400d"
+  ) {
+    return raw;
+  }
+  return "24h";
 }
 
 definePlugin({
@@ -220,7 +231,7 @@ definePlugin({
 
     // 2. 健康检查
     server.route("GET", "/api/plugin/smokeping/health", (_req, res) => {
-      jsonResponse(res, { ok: true, plugin: "smokeping", version: "0.3.6", time: Math.floor(Date.now() / 1000) });
+      jsonResponse(res, { ok: true, plugin: "smokeping", version: "0.4.0", time: Math.floor(Date.now() / 1000) });
     });
 
     // 2.5 直接渲染 SVG 图片（可直接用于 <img> 标签或下载）
@@ -362,7 +373,7 @@ definePlugin({
         return jsonResponse(res, { ok: false, error: "target not found" }, 404);
       }
 
-      const ranges: RangeKey[] = rangeRaw === "all" ? ["3h", "30h", "10d", "400d"] : [normalizeRange(rangeRaw)];
+      const ranges: RangeKey[] = rangeRaw === "all" ? ["3h", "24h", "3d", "7d", "30d", "400d"] : [normalizeRange(rangeRaw)];
       const nowSec = Math.floor(Date.now() / 1000);
       const data: Record<string, unknown> = {};
       for (const rk of ranges) {

@@ -70,10 +70,14 @@ import { syncNativeFallbackOnce, toNativePingSpec } from "../src/native_compat.t
     // 模拟重启后从磁盘重新加载
     const store2 = new SmokeStore(tmpDir);
     const q3h = store2.queryRange(t.id, "node-router", "3h", nowMin);
+    const q24h = store2.queryRange(t.id, "node-router", "24h", nowMin);
+    const q7d = store2.queryRange(t.id, "node-router", "7d", nowMin);
     const q30h = store2.queryRange(t.id, "node-router", "30h", nowMin);
     const q10d = store2.queryRange(t.id, "node-router", "10d", nowMin);
     const q400d = store2.queryRange(t.id, "node-router", "400d", nowMin);
     assert.equal(q3h.length, 120);
+    assert.ok(q24h.length >= 24 && q24h.length <= 26);
+    assert.ok(q7d.length >= 4 && q7d.length <= 5);
     assert.ok(q30h.length >= 24 && q30h.length <= 26);
     assert.ok(q10d.length >= 4 && q10d.length <= 5);
     assert.ok(q400d.length >= 1 && q400d.length <= 2);

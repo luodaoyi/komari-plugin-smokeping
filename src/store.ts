@@ -19,7 +19,7 @@ const path = require("path");
 export type ProbeType = "icmp" | "icmp6" | "tcp" | "http";
 export type TargetMode = "manual" | "node";
 export type IpVersion = "ipv4" | "ipv6";
-export type RangeKey = "3h" | "30h" | "10d" | "400d";
+export type RangeKey = "3h" | "24h" | "3d" | "7d" | "30d" | "30h" | "10d" | "400d";
 
 export interface SmokeTarget {
   id: string;
@@ -64,6 +64,10 @@ export const RRA_CONFIG: Record<
   { tier: "r1m" | "r5m" | "r30m" | "r2h"; stepSec: number; windowSec: number; maxPoints: number }
 > = {
   "3h": { tier: "r1m", stepSec: 60, windowSec: 3 * 3600, maxPoints: 360 },
+  "24h": { tier: "r5m", stepSec: 300, windowSec: 24 * 3600, maxPoints: 432 },
+  "3d": { tier: "r30m", stepSec: 1800, windowSec: 3 * 86400, maxPoints: 576 },
+  "7d": { tier: "r30m", stepSec: 1800, windowSec: 7 * 86400, maxPoints: 576 },
+  "30d": { tier: "r2h", stepSec: 7200, windowSec: 30 * 86400, maxPoints: 4800 },
   "30h": { tier: "r5m", stepSec: 300, windowSec: 30 * 3600, maxPoints: 432 },
   "10d": { tier: "r30m", stepSec: 1800, windowSec: 10 * 86400, maxPoints: 576 },
   "400d": { tier: "r2h", stepSec: 7200, windowSec: 400 * 86400, maxPoints: 4800 },
