@@ -1,6 +1,6 @@
 {
   "name": "komari-plugin-smokeping",
-  "version": "0.5.18",
+  "version": "0.5.19",
   "private": true,
   "description": "SmokePing 风格多样本突发延迟抖动与丢包监控 Komari 插件（React 19 + Liquid Glass 液态玻璃 / 经典实色双样式）。",
   "scripts": {

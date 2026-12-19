@@ -2663,7 +2663,7 @@ function createEngine(): GlassEngine | null {
     }
     const baseDpr = Math.min(window.devicePixelRatio || 1, 2)
     const isLargeBlurredBackdrop = m.width * m.height > 360000 && (m.refraction?.blur ?? 0) >= 4
-    const dpr = isLargeBlurredBackdrop ? Math.min(baseDpr, 1.25) : baseDpr
+    const dpr = isLargeBlurredBackdrop ? Math.min(baseDpr, 1) : baseDpr
     const devW = Math.max(2, Math.round(m.width * dpr))
     const devH = Math.max(2, Math.round(m.height * dpr))
     if (v.canvas.width !== devW || v.canvas.height !== devH) {
@@ -3502,7 +3502,10 @@ function createEngine(): GlassEngine | null {
     attributes: true,
     attributeFilter: ['class', 'data-theme', 'style'],
   })
-  new MutationObserver(invalidateAll).observe(document.body, { attributes: true, attributeFilter: ['data-theme'], subtree: true })
+  const widgetRoot = document.getElementById('sp-widget-root')
+  if (widgetRoot) {
+    new MutationObserver(invalidateAll).observe(widgetRoot, { attributes: true, attributeFilter: ['data-theme'] })
+  }
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', invalidateAll)
   // A radial bend scales with the viewport.
   window.addEventListener('resize', invalidateAll, { passive: true })

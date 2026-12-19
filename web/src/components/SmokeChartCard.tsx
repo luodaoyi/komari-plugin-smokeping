@@ -29,7 +29,7 @@ function fmtMs(v: number | null | undefined): string {
   return v === null || v === undefined ? "-" : `${v.toFixed(1)} ms`;
 }
 
-export function SmokeChartCard({
+export const SmokeChartCard = React.memo(function SmokeChartCard({
   title,
   metaText,
   rangeData,
@@ -46,6 +46,7 @@ export function SmokeChartCard({
   const stateRef = useRef<ChartState>(createInitialChartState(rangeData, serverTime));
   const scopeRef = useRef<{ cardId: string; spanSec: number } | null>(null);
   const metaRef = useRef<ChartMeta | null>(null);
+  const rafRef = useRef<number>(0);
   const [hoverInfo, setHoverInfo] = useState<{ x: number; y: number; bucket: SmokeBucket } | null>(null);
 
   const isActive = activeId === cardId;
@@ -78,6 +79,20 @@ export function SmokeChartCard({
     stateRef.current.active = isActive;
     metaRef.current = drawSmokeCanvas(cv, stateRef.current, getColors(), height);
   }, [getColors, height, isActive]);
+
+  const scheduleRedraw = useCallback(() => {
+    if (rafRef.current) return;
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = 0;
+      redraw();
+    });
+  }, [redraw]);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const nextSpan = rangeData?.window_sec || 0;
@@ -171,15 +186,23 @@ export function SmokeChartCard({
       }
       if (!stateRef.current.hoverBest || stateRef.current.hoverBest.ts !== best.ts) {
         stateRef.current.hoverBest = best;
-        redraw();
+        scheduleRedraw();
       }
-      setHoverInfo({
-        x: Math.min(window.innerWidth - 235, clientX + 12),
-        y: Math.min(window.innerHeight - 110, clientY + 12),
-        bucket: best,
+      const nextX = Math.min(window.innerWidth - 235, clientX + 12);
+      const nextY = Math.min(window.innerHeight - 110, clientY + 12);
+      setHoverInfo((prev) => {
+        if (
+          prev &&
+          prev.bucket.ts === best.ts &&
+          Math.abs(prev.x - nextX) < 3 &&
+          Math.abs(prev.y - nextY) < 3
+        ) {
+          return prev;
+        }
+        return { x: nextX, y: nextY, bucket: best };
       });
     },
-    [redraw]
+    [redraw, scheduleRedraw]
   );
 
   useEffect(() => {
@@ -212,11 +235,11 @@ export function SmokeChartCard({
       }
       st.viewStart = ns;
       st.viewEnd = ne;
-      redraw();
+      scheduleRedraw();
     };
     cv.addEventListener("wheel", onWheel, { passive: false });
     return () => cv.removeEventListener("wheel", onWheel);
-  }, [isActive, redraw]);
+  }, [isActive, scheduleRedraw]);
 
   const lg = rangeData?.legend;
   const hasData = (rangeData?.buckets?.length || 0) > 0;
@@ -304,7 +327,7 @@ export function SmokeChartCard({
               st.viewStart = ns;
               st.viewEnd = ne;
               setHoverInfo(null);
-              redraw();
+              scheduleRedraw();
               return;
             }
             updateHover(ev.clientX, ev.clientY);
@@ -433,7 +456,7 @@ export function SmokeChartCard({
             </div>
           </div>,
           document.body
-        )}
-    </CardShell>
-  );
-}
+          )}
+          </CardShell>
+          );
+          });

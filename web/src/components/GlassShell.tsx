@@ -47,7 +47,7 @@ export function SurfaceShell({
   if (uiStyle === "liquid-glass") {
     return (
       <div
-        className={`relative rounded-2xl overflow-hidden shadow-[0_22px_60px_rgba(15,23,42,0.22)] ${className}`}
+        className={`relative rounded-2xl overflow-hidden ${className}`}
         style={style}
       >
         <GlassCard
@@ -69,7 +69,7 @@ export function SurfaceShell({
             mirror: 0,
             saturation: 1.75,
           }}
-          className={`pointer-events-none !absolute inset-0 rounded-2xl ${
+          className={`pointer-events-none !absolute inset-0 rounded-2xl will-change-transform [transform:translateZ(0)] ${
             clearBackdrop
               ? ""
               : isLight
@@ -114,6 +114,7 @@ export function CardShell({
   if (uiStyle === "liquid-glass") {
     return (
       <div
+        style={{ contain: "layout style paint" }}
         className={`rounded-2xl flex flex-col h-full overflow-hidden border transition-shadow ${
           isLight
             ? "bg-white/[0.18] border-white/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.88),inset_0_-1px_0_rgba(255,255,255,0.28),0_4px_16px_rgba(15,23,42,0.06)]"
