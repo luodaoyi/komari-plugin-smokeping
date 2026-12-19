@@ -116,7 +116,7 @@ import { syncNativeFallbackOnce, toNativePingSpec } from "../src/native_compat.t
 }
 
 // 5. 原版 Komari Agent 降级兼容单测（复用已有原生任务 + 补充客户端 + 不覆盖 20 连发高精度数据）
-await (async () => {
+(async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "komari-sp-compat-"));
   try {
     assert.deepEqual(toNativePingSpec("2406:da18::1", "icmp6", 0), { type: "icmp", target: "[2406:da18::1]" });
@@ -184,6 +184,8 @@ await (async () => {
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
-})();
-
-console.log("ALL_SMOKEPING_PLUGIN_TESTS_PASSED");
+  console.log("ALL_SMOKEPING_PLUGIN_TESTS_PASSED");
+})().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
