@@ -44,6 +44,7 @@ export function SmokeChartCard({
 }: SmokeChartCardProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stateRef = useRef<ChartState>(createInitialChartState(rangeData, serverTime));
+  const scopeRef = useRef<{ cardId: string; spanSec: number } | null>(null);
   const metaRef = useRef<ChartMeta | null>(null);
   const [hoverInfo, setHoverInfo] = useState<{ x: number; y: number; bucket: SmokeBucket } | null>(null);
 
@@ -79,10 +80,44 @@ export function SmokeChartCard({
   }, [getColors, height, isActive]);
 
   useEffect(() => {
-    stateRef.current = createInitialChartState(rangeData, serverTime);
+    const nextSpan = rangeData?.window_sec || 0;
+    const prevScope = scopeRef.current;
+    const sameScope = !!prevScope && prevScope.cardId === cardId && prevScope.spanSec === nextSpan;
+    const nextInit = createInitialChartState(rangeData, serverTime);
+
+    if (!sameScope || !stateRef.current.buckets.length) {
+      scopeRef.current = { cardId, spanSec: nextSpan };
+      stateRef.current = nextInit;
+    } else {
+      const cur = stateRef.current;
+      const wasZoomed =
+        Math.abs(cur.viewStart - cur.fullStart) > 5 || Math.abs(cur.viewEnd - cur.fullEnd) > 5;
+      cur.buckets = nextInit.buckets;
+      cur.fullStart = nextInit.fullStart;
+      cur.fullEnd = nextInit.fullEnd;
+      cur.stepSec = nextInit.stepSec;
+      if (wasZoomed) {
+        const span = Math.max(300, cur.viewEnd - cur.viewStart);
+        let vs = Math.max(cur.fullStart, cur.viewStart);
+        let ve = Math.min(cur.fullEnd, vs + span);
+        if (ve - vs < 60) {
+          vs = cur.fullStart;
+          ve = cur.fullEnd;
+        }
+        cur.viewStart = vs;
+        cur.viewEnd = ve;
+      } else {
+        cur.viewStart = nextInit.viewStart;
+        cur.viewEnd = nextInit.viewEnd;
+      }
+      if (cur.hoverBest) {
+        const matched = nextInit.buckets.find((b) => b.ts === cur.hoverBest!.ts) || null;
+        cur.hoverBest = matched;
+      }
+    }
     stateRef.current.active = isActive;
     redraw();
-  }, [rangeData, serverTime]);
+  }, [rangeData, serverTime, cardId]);
 
   useEffect(() => {
     if (!isActive) {

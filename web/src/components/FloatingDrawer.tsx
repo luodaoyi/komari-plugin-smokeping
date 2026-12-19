@@ -48,13 +48,13 @@ const THEME_CHOICES: Array<{ value: ThemeMode; label: string }> = [
   { value: "dark", label: "暗色" },
 ];
 
-type RefreshSec = "0" | "3" | "5" | "15";
-const REFRESH_KEY = "sp_auto_refresh_sec";
+type RefreshSec = "0" | "5" | "15" | "30";
+const REFRESH_KEY = "sp_auto_refresh_sec_v2";
 const REFRESH_CHOICES: Array<{ value: RefreshSec; label: string }> = [
-  { value: "3", label: "3s" },
+  { value: "0", label: "关闭" },
   { value: "5", label: "5s" },
   { value: "15", label: "15s" },
-  { value: "0", label: "关" },
+  { value: "30", label: "30s" },
 ];
 
 function ChevronIcon({ dir }: { dir: "left" | "right" }) {
@@ -110,9 +110,9 @@ export function FloatingDrawer({
   const [refreshSec, setRefreshSec] = useState<RefreshSec>(() => {
     try {
       const v = localStorage.getItem(REFRESH_KEY);
-      return v === "0" || v === "3" || v === "5" || v === "15" ? v : "5";
+      return v === "5" || v === "15" || v === "30" ? v : "0";
     } catch {
-      return "5";
+      return "0";
     }
   });
   const classicMenuRef = useRef<HTMLDivElement>(null);
@@ -129,7 +129,9 @@ export function FloatingDrawer({
   useEffect(() => {
     const onPointerDown = (ev: PointerEvent) => {
       const target = ev.target as Element | null;
-      if (!target?.closest?.("[data-sp-canvas]")) setActiveCardId(null);
+      if (!target?.closest?.("[data-sp-canvas]") && !target?.closest?.("[data-sp-keep-active]")) {
+        setActiveCardId(null);
+      }
       if (classicMenuRef.current && target && !classicMenuRef.current.contains(target)) {
         setClassicMenuOpen(false);
       }
@@ -362,15 +364,17 @@ export function FloatingDrawer({
                   </div>
                 )}
 
-                <ControlButton
-                  uiStyle={uiStyle}
-                  isLight={isLight}
-                  onClick={() => loadCharts(false)}
-                  title={refreshSec === "0" ? "立即刷新数据" : `立即刷新（每 ${refreshSec}s 自动刷新）`}
-                  className={loading ? "opacity-75" : ""}
-                >
-                  刷新
-                </ControlButton>
+                <span data-sp-keep-active="" className="inline-flex">
+                  <ControlButton
+                    uiStyle={uiStyle}
+                    isLight={isLight}
+                    onClick={() => loadCharts(false)}
+                    title={refreshSec === "0" ? "立即刷新数据" : `立即刷新（每 ${refreshSec}s 自动刷新）`}
+                    className={loading ? "opacity-75" : ""}
+                  >
+                    刷新
+                  </ControlButton>
+                </span>
                 <ControlButton
                   uiStyle={uiStyle}
                   isLight={isLight}

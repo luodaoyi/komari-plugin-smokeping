@@ -82,7 +82,7 @@ function PublicSmokePingPage() {
   useEffect(() => {
     const onPointerDown = (ev: PointerEvent) => {
       const target = ev.target as Element | null;
-      if (target?.closest?.("[data-sp-canvas]")) return;
+      if (target?.closest?.("[data-sp-canvas]") || target?.closest?.("[data-sp-keep-active]")) return;
       setActiveCardId(null);
     };
     const onKeyDown = (ev: KeyboardEvent) => {
@@ -126,15 +126,9 @@ function PublicSmokePingPage() {
       setSeries(null);
       return;
     }
-    const fetchNow = () =>
-      fetchSeries(selectedTargetId, selectedNodeUuid, "all")
-        .then(setSeries)
-        .catch((e: unknown) => setError(e instanceof Error ? e.message : "加载曲线失败"));
-    fetchNow();
-    const id = window.setInterval(() => {
-      if (document.visibilityState === "visible") fetchNow();
-    }, 5000);
-    return () => window.clearInterval(id);
+    fetchSeries(selectedTargetId, selectedNodeUuid, "all")
+      .then(setSeries)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : "加载曲线失败"));
   }, [selectedTargetId, selectedNodeUuid]);
 
   const currentTarget = targets.find((t) => t.id === selectedTargetId);
@@ -241,9 +235,11 @@ function PublicSmokePingPage() {
                 </div>
               )}
 
-              <ControlButton uiStyle={uiStyle} isLight={isLight} onClick={() => loadAll()}>
-                刷新
-              </ControlButton>
+              <span data-sp-keep-active="" className="inline-flex">
+                <ControlButton uiStyle={uiStyle} isLight={isLight} onClick={() => loadAll()}>
+                  刷新
+                </ControlButton>
+              </span>
               <ControlLink uiStyle={uiStyle} isLight={isLight} href="/api/admin/plugin/smokeping/admin.html">
                 管理配置 ↗
               </ControlLink>

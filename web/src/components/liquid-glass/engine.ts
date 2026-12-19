@@ -2640,8 +2640,10 @@ function createEngine(): GlassEngine | null {
    * `kept`: nothing asked for this frame but a picture of the surroundings on its way to the next: the page's picture is kept, whatever its age.
    * `lightOnly`: only the light moved; the page's picture is kept too while the pointer is not near (POINTER_NEAR).
    */
+  const noCursor = new WeakMap<GlassView, boolean>()
   const draw = (v: GlassView, refresh: boolean, repaint: boolean, read?: GlassLens | null, kept = false, lightOnly = false) => {
     const m = read !== undefined ? read : v.lens(refresh)
+    if (m) noCursor.set(v, m.cursorLight === false)
     let on = shown.get(v)
     if (!on) shown.set(v, (on = { sent: [], box: '' }))
     if (!m || m.width < 2 || m.height < 2) {
@@ -2659,7 +2661,9 @@ function createEngine(): GlassEngine | null {
       st.width = `${m.width}px`
       st.height = `${m.height}px`
     }
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const baseDpr = Math.min(window.devicePixelRatio || 1, 2)
+    const isLargeBlurredBackdrop = m.width * m.height > 360000 && (m.refraction?.blur ?? 0) >= 4
+    const dpr = isLargeBlurredBackdrop ? Math.min(baseDpr, 1.25) : baseDpr
     const devW = Math.max(2, Math.round(m.width * dpr))
     const devH = Math.max(2, Math.round(m.height * dpr))
     if (v.canvas.width !== devW || v.canvas.height !== devH) {
@@ -3167,9 +3171,10 @@ function createEngine(): GlassEngine | null {
           if (a) walked = fading = a.due = true
         }
       }
-      if (moving || glowing || v.dirty || again || relight || fading) {
+      const viewRelight = relight && !noCursor.get(v)
+      if (moving || glowing || v.dirty || again || viewRelight || fading) {
         // Nothing but that fade: the page's picture is not read again for it.
-        const kept = !(moving || glowing || v.dirty || again || relight)
+        const kept = !(moving || glowing || v.dirty || again || viewRelight)
         const refresh = v.dirty
         v.dirty = false
         v.repaint = false
