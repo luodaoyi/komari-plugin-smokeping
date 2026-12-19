@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchSeries, fetchSummary } from "../shared/api";
 import {
   formatStyleLabel,
@@ -15,7 +15,13 @@ import type {
   UiStyle,
   UiStylePref,
 } from "../shared/types";
-import { ControlButton, ControlLink, RangeSelector, SurfaceShell } from "./GlassShell";
+import {
+  ControlButton,
+  ControlLink,
+  FloatingGlassPill,
+  RangeSelector,
+  SurfaceShell,
+} from "./GlassShell";
 import { GlassButton } from "./liquid-glass";
 import { SmokeChartCard } from "./SmokeChartCard";
 
@@ -52,7 +58,6 @@ export function FloatingDrawer({
   onCycleStyle: (next: UiStylePref) => void;
   onCycleTheme: (next: ThemeMode) => void;
 }) {
-  // 每次刷新页面始终默认折叠隐藏，不持久化打开状态
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [isWide, setIsWide] = useState<boolean>(() => {
     try {
@@ -61,6 +66,7 @@ export function FloatingDrawer({
       return false;
     }
   });
+  const [menuOpen, setMenuOpen] = useState(false);
   const [range, setRange] = useState<RangeKey>("24h");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -68,6 +74,7 @@ export function FloatingDrawer({
   const [seriesMap, setSeriesMap] = useState<Record<string, SeriesResponse>>({});
   const [kpis, setKpis] = useState({ targets: "-", med: "-", loss: "-" });
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
+  const menuWrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
@@ -80,11 +87,16 @@ export function FloatingDrawer({
   useEffect(() => {
     const onPointerDown = (ev: PointerEvent) => {
       const target = ev.target as Element | null;
-      if (target?.closest?.("[data-sp-canvas]")) return;
-      setActiveCardId(null);
+      if (!target?.closest?.("[data-sp-canvas]")) setActiveCardId(null);
+      if (menuWrapRef.current && target && !menuWrapRef.current.contains(target)) {
+        setMenuOpen(false);
+      }
     };
     const onKeyDown = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") setActiveCardId(null);
+      if (ev.key === "Escape") {
+        setActiveCardId(null);
+        setMenuOpen(false);
+      }
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -147,9 +159,7 @@ export function FloatingDrawer({
   }, [isWide, range]);
 
   useEffect(() => {
-    if (isOpen) {
-      loadCharts();
-    }
+    if (isOpen) loadCharts();
   }, [isOpen, loadCharts]);
 
   const panelWidth = useMemo(
@@ -199,34 +209,78 @@ export function FloatingDrawer({
             live={false}
             className="flex flex-col w-full max-h-[calc(100vh-76px)]"
           >
-            {/* 顶部控制栏 */}
+            {/* 第一行：标题 + 核心操作（永远单行不折行；窄屏自动将样式/主题折叠进 ··· 菜单） */}
             <div
-              className={`px-3.5 py-2.5 border-b flex items-center justify-between gap-2 flex-wrap shrink-0 ${
-                isGlass ? "border-black/10 dark:border-white/14" : "border-[var(--sp-border)]"
+              className={`px-3.5 py-2 border-b flex items-center justify-between gap-2 flex-nowrap shrink-0 ${
+                isGlass ? "border-black/[0.06] dark:border-white/[0.12]" : "border-[var(--sp-border)]"
               }`}
             >
-              <div className="flex items-center gap-2 text-[13.5px] font-semibold tracking-tight text-[var(--sp-text)]">
-                <span className="w-2 h-2 rounded-full bg-green-500 inline-block" />
-                <span>SmokePing 监控</span>
+              <div className="flex items-center gap-2 text-[13.5px] font-semibold tracking-tight text-[var(--sp-text)] min-w-0 truncate">
+                <span className="w-2 h-2 rounded-full bg-green-500 inline-block shrink-0" />
+                <span className="truncate">SmokePing 监控</span>
               </div>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <RangeSelector uiStyle={uiStyle} value={range} onChange={setRange} options={DRAWER_RANGES} />
-                <ControlButton
-                  uiStyle={uiStyle}
-                  isLight={isLight}
-                  onClick={() => onCycleStyle(nextStylePref(stylePref))}
-                  title="切换液态玻璃 / 经典实色样式"
-                >
-                  {formatStyleLabel(stylePref, serverDefaultStyle)}
-                </ControlButton>
-                <ControlButton
-                  uiStyle={uiStyle}
-                  isLight={isLight}
-                  onClick={() => onCycleTheme(nextThemeMode(themeMode))}
-                  title="切换自动 / 亮色 / 暗色主题"
-                >
-                  {formatThemeLabel(themeMode, isLight)}
-                </ControlButton>
+
+              <div className="flex items-center gap-1.5 flex-nowrap shrink-0" ref={menuWrapRef}>
+                {isWide ? (
+                  <>
+                    <RangeSelector uiStyle={uiStyle} value={range} onChange={setRange} options={DRAWER_RANGES} />
+                    <ControlButton
+                      uiStyle={uiStyle}
+                      isLight={isLight}
+                      onClick={() => onCycleStyle(nextStylePref(stylePref))}
+                      title="切换液态玻璃 / 经典实色样式"
+                    >
+                      {formatStyleLabel(stylePref, serverDefaultStyle)}
+                    </ControlButton>
+                    <ControlButton
+                      uiStyle={uiStyle}
+                      isLight={isLight}
+                      onClick={() => onCycleTheme(nextThemeMode(themeMode))}
+                      title="切换自动 / 亮色 / 暗色主题"
+                    >
+                      {formatThemeLabel(themeMode, isLight)}
+                    </ControlButton>
+                  </>
+                ) : (
+                  <div className="relative">
+                    <ControlButton
+                      uiStyle={uiStyle}
+                      isLight={isLight}
+                      onClick={() => setMenuOpen((v) => !v)}
+                      title="样式与主题设置"
+                    >
+                      ···
+                    </ControlButton>
+                    {menuOpen && (
+                      <div
+                        className={`absolute right-0 top-9 z-30 min-w-[164px] p-2 rounded-2xl border shadow-xl backdrop-blur-xl space-y-1.5 ${
+                          isLight
+                            ? "bg-white/88 border-white text-neutral-900 shadow-[0_12px_32px_rgba(15,23,42,0.16)]"
+                            : "bg-[#151923]/88 border-white/18 text-zinc-100 shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
+                        }`}
+                      >
+                        <div className="text-[10.5px] font-medium opacity-65 px-1">外观与主题</div>
+                        <button
+                          type="button"
+                          onClick={() => onCycleStyle(nextStylePref(stylePref))}
+                          className="w-full px-2.5 py-1.5 rounded-xl text-left text-xs font-medium flex items-center justify-between hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer border-0 bg-transparent text-inherit"
+                        >
+                          <span>样式</span>
+                          <span className="opacity-80">{formatStyleLabel(stylePref, serverDefaultStyle)}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onCycleTheme(nextThemeMode(themeMode))}
+                          className="w-full px-2.5 py-1.5 rounded-xl text-left text-xs font-medium flex items-center justify-between hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer border-0 bg-transparent text-inherit"
+                        >
+                          <span>主题</span>
+                          <span className="opacity-80">{formatThemeLabel(themeMode, isLight)}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <ControlButton uiStyle={uiStyle} isLight={isLight} onClick={() => loadCharts()} title="刷新数据">
                   刷新
                 </ControlButton>
@@ -236,22 +290,38 @@ export function FloatingDrawer({
               </div>
             </div>
 
+            {/* 窄屏第二行：单行时间选择器 + 当前样式/主题速览（绝不折行） */}
+            {!isWide && (
+              <div
+                className={`px-3.5 py-1.5 border-b flex items-center justify-between gap-2 flex-nowrap shrink-0 ${
+                  isGlass ? "border-black/[0.06] dark:border-white/[0.12]" : "border-[var(--sp-border)]"
+                }`}
+              >
+                <RangeSelector uiStyle={uiStyle} value={range} onChange={setRange} options={DRAWER_RANGES} />
+                <span className="text-[11px] text-[var(--sp-subtle)] font-medium whitespace-nowrap truncate">
+                  {formatStyleLabel(stylePref, serverDefaultStyle)} · {formatThemeLabel(themeMode, isLight)}
+                </span>
+              </div>
+            )}
+
             {/* 吸顶固定 KPI 栏 */}
             <div
               className={`px-3.5 py-2 border-b shrink-0 ${
-                isGlass ? "border-black/10 dark:border-white/14" : "border-[var(--sp-border)] bg-[var(--sp-surface)]/85"
+                isGlass ? "border-black/[0.06] dark:border-white/[0.12]" : "border-[var(--sp-border)] bg-[var(--sp-surface)]/85"
               }`}
             >
               <div
                 className={`grid grid-cols-3 rounded-xl overflow-hidden border ${
                   isGlass
-                    ? "border-black/10 dark:border-white/14 bg-white/48 dark:bg-white/[0.06] backdrop-blur-sm"
+                    ? isLight
+                      ? "border-white/80 bg-white/46 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
+                      : "border-white/[0.16] bg-white/[0.07] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
                     : "border-[var(--sp-border)] bg-[var(--sp-bg)]/90 rounded-[6px]"
                 }`}
               >
                 <div
                   className={`px-2.5 py-1.5 border-r flex flex-col gap-0.5 min-w-0 ${
-                    isGlass ? "border-black/10 dark:border-white/12" : "border-[var(--sp-border)]"
+                    isGlass ? "border-black/[0.06] dark:border-white/[0.10]" : "border-[var(--sp-border)]"
                   }`}
                 >
                   <span className="text-[10.5px] text-[var(--sp-subtle)] font-medium whitespace-nowrap">靶点 / 链路</span>
@@ -261,7 +331,7 @@ export function FloatingDrawer({
                 </div>
                 <div
                   className={`px-2.5 py-1.5 border-r flex flex-col gap-0.5 min-w-0 ${
-                    isGlass ? "border-black/10 dark:border-white/12" : "border-[var(--sp-border)]"
+                    isGlass ? "border-black/[0.06] dark:border-white/[0.10]" : "border-[var(--sp-border)]"
                   }`}
                 >
                   <span className="text-[10.5px] text-[var(--sp-subtle)] font-medium whitespace-nowrap">中位延迟</span>
@@ -286,12 +356,12 @@ export function FloatingDrawer({
               }`}
             >
               {errorMsg && (
-                <div className="p-4 rounded-md border border-[var(--sp-border)] bg-[var(--sp-bg)] text-xs text-red-400">
+                <div className="p-4 rounded-xl border border-red-500/30 bg-red-500/10 text-xs text-red-400">
                   加载失败：{errorMsg}
                 </div>
               )}
               {!errorMsg && pairs.length === 0 && (
-                <div className="p-6 text-center text-xs text-[var(--sp-muted)] rounded-xl border border-black/10 dark:border-white/12 bg-white/50 dark:bg-white/[0.06]">
+                <div className="p-6 text-center text-xs text-[var(--sp-muted)] rounded-2xl border border-white/60 dark:border-white/14 bg-white/40 dark:bg-white/[0.06]">
                   {loading ? "加载图表中..." : "暂未配置探测靶点，请进入「管理 → SmokePing 靶点管理」添加目标。"}
                 </div>
               )}
@@ -327,7 +397,7 @@ export function FloatingDrawer({
             {/* 底部栏 */}
             <div
               className={`px-3.5 py-2 border-t flex items-center justify-between gap-2 text-xs text-[var(--sp-muted)] shrink-0 ${
-                isGlass ? "border-black/10 dark:border-white/14" : "border-[var(--sp-border)]"
+                isGlass ? "border-black/[0.06] dark:border-white/[0.12]" : "border-[var(--sp-border)]"
               }`}
             >
               <ControlLink uiStyle={uiStyle} isLight={isLight} href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">
@@ -349,31 +419,17 @@ export function FloatingDrawer({
 
       {/* 常驻右下角悬浮入口按钮：展开后不消失，点击即切换显隐 */}
       <div className="sp-interactive fixed z-[99991]" style={{ right: 18, bottom: 16 }}>
-        {isGlass ? (
-          <GlassButton
-            size="sm"
-            material="clear"
-            pull={false}
-            onClick={() => setIsOpen((v) => !v)}
-            title="点击打开 / 隐藏 SmokePing 烟雾监控"
-            className="h-8 px-3.5 text-xs font-semibold shadow-lg"
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />
-              <span>{isOpen ? "隐藏" : "SmokePing"}</span>
-            </span>
-          </GlassButton>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setIsOpen((v) => !v)}
-            title="点击打开 / 隐藏 SmokePing 烟雾监控"
-            className="h-8 px-3 rounded-md border border-[var(--sp-border)] bg-[var(--sp-bg)] text-[var(--sp-text)] shadow-[0_2px_10px_rgba(0,0,0,0.22)] hover:bg-[var(--sp-surface)] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
-          >
+        <FloatingGlassPill
+          uiStyle={uiStyle}
+          isLight={isLight}
+          onClick={() => setIsOpen((v) => !v)}
+          title="点击打开 / 隐藏 SmokePing 烟雾监控"
+        >
+          <span className="inline-flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />
             <span>{isOpen ? "隐藏" : "SmokePing"}</span>
-          </button>
-        )}
+          </span>
+        </FloatingGlassPill>
       </div>
     </>
   );

@@ -7,6 +7,11 @@ export function GlassEngineRoot({ uiStyle }: { uiStyle: UiStyle }) {
   return <GlassStyles />;
 }
 
+/**
+ * 外壳容器：
+ * - liquid-glass 模式采用独立背景层 GlassCard (material="clear") 折射宿主页面，
+ *   内容层标以 data-glass-skip="" 与之同级叠放，彻底避免内部滚动触发全页 4000+ DOM 节点重抓拍。
+ */
 export function SurfaceShell({
   uiStyle,
   isLight,
@@ -27,22 +32,29 @@ export function SurfaceShell({
   if (uiStyle === "liquid-glass") {
     return (
       <div
-        className={`relative rounded-2xl overflow-hidden shadow-[0_18px_48px_rgba(0,0,0,0.22)] ${className}`}
+        className={`relative rounded-2xl overflow-hidden shadow-[0_20px_56px_rgba(15,23,42,0.22)] ${className}`}
         style={style}
       >
         <GlassCard
           material={clearBackdrop ? "clear" : "tinted"}
-          blur={7}
-          tint={isLight ? 0.56 : 0.48}
+          blur={12}
+          tint={isLight ? 0.36 : 0.4}
           live={live}
           optics={{
-            tintColor: isLight ? "#ffffff" : "#141821",
+            tintColor: isLight ? "#ffffff" : "#111622",
             borderColor: "#ffffff",
-            borderAlpha: isLight ? 0.55 : 0.24,
-            borderWidth: 1.1,
+            borderAlpha: isLight ? 0.72 : 0.28,
+            borderWidth: 1.15,
+            refraction: 1.25,
+            dispersion: 0.2,
+            saturation: 1.65,
           }}
           className={`pointer-events-none !absolute inset-0 rounded-2xl ${
-            clearBackdrop ? "" : isLight ? "bg-white/68" : "bg-[#141821]/70"
+            clearBackdrop
+              ? ""
+              : isLight
+              ? "bg-white/44 border border-white/75"
+              : "bg-[#111622]/54 border border-white/18"
           }`}
         />
         <div data-glass-skip="" className="relative z-10 flex flex-col w-full h-full min-h-0">
@@ -61,6 +73,11 @@ export function SurfaceShell({
   );
 }
 
+/**
+ * 图表卡片容器：
+ * - liquid-glass 模式采用 Apple Liquid Glass 通透薄层 + 镜面高光描边 + 透明 Canvas 绘图区，
+ *   无需额外 DOM 抓拍即可在 60 FPS 下透出外层折射光影。
+ */
 export function CardShell({
   uiStyle,
   isLight,
@@ -77,10 +94,10 @@ export function CardShell({
   if (uiStyle === "liquid-glass") {
     return (
       <div
-        className={`rounded-xl flex flex-col h-full overflow-hidden border transition-shadow ${
+        className={`rounded-2xl flex flex-col h-full overflow-hidden border transition-shadow ${
           isLight
-            ? "bg-white/78 border-black/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_4px_14px_rgba(0,0,0,0.05)]"
-            : "bg-[#12161f]/78 border-white/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_6px_18px_rgba(0,0,0,0.24)]"
+            ? "bg-gradient-to-b from-white/56 via-white/36 to-white/46 border-white/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.92),inset_0_-1px_0_rgba(255,255,255,0.35),0_4px_18px_rgba(15,23,42,0.06)]"
+            : "bg-gradient-to-b from-white/[0.11] via-white/[0.05] to-white/[0.08] border-white/[0.18] shadow-[inset_0_1px_0_rgba(255,255,255,0.28),inset_0_-1px_0_rgba(255,255,255,0.06),0_8px_24px_rgba(0,0,0,0.3)]"
         } ${active ? "ring-1.5 ring-[var(--sp-accent)]" : ""} ${className}`}
       >
         {children}
@@ -100,6 +117,10 @@ export function CardShell({
   );
 }
 
+/**
+ * 轻盈通透玻璃按钮：
+ * - liquid-glass 下采用纯净高光玻璃胶囊样式（无厚重灰阶投影），保留物理按压弹性反馈。
+ */
 export function ControlButton({
   uiStyle,
   isLight,
@@ -121,22 +142,19 @@ export function ControlButton({
 }) {
   if (uiStyle === "liquid-glass") {
     const toneCls = active
-      ? "bg-blue-500/85 text-white border border-blue-400/50"
+      ? "bg-blue-500/85 text-white border border-blue-300/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_2px_8px_rgba(59,130,246,0.28)]"
       : isLight
-      ? "bg-black/[0.06] text-neutral-900 border border-black/10 hover:bg-black/[0.1]"
-      : "bg-white/[0.12] text-zinc-100 border border-white/15 hover:bg-white/[0.18]";
+      ? "bg-white/62 text-neutral-900 border border-white/85 hover:bg-white/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_4px_rgba(15,23,42,0.06)]"
+      : "bg-white/[0.11] text-zinc-100 border border-white/[0.18] hover:bg-white/[0.18] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]";
     return (
-      <GlassButton
+      <button
         type={type}
-        size="sm"
-        material="tinted"
-        pull={false}
         onClick={onClick}
         title={title}
-        className={`h-7 px-2.5 text-xs font-medium whitespace-nowrap shrink-0 ${toneCls} ${className}`}
+        className={`h-7 px-2.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center justify-center transition-all active:scale-[0.96] ${toneCls} ${className}`}
       >
         {children}
-      </GlassButton>
+      </button>
     );
   }
   return (
@@ -174,20 +192,17 @@ export function ControlLink({
 }) {
   if (uiStyle === "liquid-glass") {
     const toneCls = isLight
-      ? "bg-black/[0.06] text-neutral-900 border border-black/10 hover:bg-black/[0.1]"
-      : "bg-white/[0.12] text-zinc-100 border border-white/15 hover:bg-white/[0.18]";
+      ? "bg-white/62 text-neutral-900 border border-white/85 hover:bg-white/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_4px_rgba(15,23,42,0.06)]"
+      : "bg-white/[0.11] text-zinc-100 border border-white/[0.18] hover:bg-white/[0.18] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]";
     return (
-      <GlassButton
-        asChild
-        size="sm"
-        material="tinted"
-        pull={false}
-        className={`h-7 px-2.5 text-xs font-medium whitespace-nowrap shrink-0 no-underline ${toneCls} ${className}`}
+      <a
+        href={href}
+        target={target}
+        rel={rel}
+        className={`h-7 px-3 rounded-full text-xs font-medium whitespace-nowrap shrink-0 inline-flex items-center justify-center no-underline transition-all active:scale-[0.96] ${toneCls} ${className}`}
       >
-        <a href={href} target={target} rel={rel}>
-          {children}
-        </a>
-      </GlassButton>
+        {children}
+      </a>
     );
   }
   return (
@@ -223,7 +238,7 @@ export function RangeSelector<T extends string>({
         value={value}
         onValueChange={onChange}
         options={options}
-        className="shrink-0"
+        className="shrink-0 !bg-black/[0.05] dark:!bg-white/[0.09] border border-white/50 dark:border-white/15"
       />
     );
   }
@@ -247,5 +262,48 @@ export function RangeSelector<T extends string>({
         );
       })}
     </div>
+  );
+}
+
+export function FloatingGlassPill({
+  uiStyle,
+  isLight,
+  onClick,
+  title,
+  children,
+}: {
+  uiStyle: UiStyle;
+  isLight: boolean;
+  onClick: () => void;
+  title?: string;
+  children: React.ReactNode;
+}) {
+  if (uiStyle === "liquid-glass") {
+    return (
+      <GlassButton
+        size="sm"
+        material="clear"
+        pull={false}
+        onClick={onClick}
+        title={title}
+        className="h-8 px-3.5 text-xs font-semibold shadow-lg"
+      >
+        {children}
+      </GlassButton>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      className={`h-8 px-3 rounded-md border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shadow-[0_2px_10px_rgba(0,0,0,0.22)] ${
+        isLight
+          ? "border-[#d4d4d8] bg-white text-zinc-900 hover:bg-zinc-100"
+          : "border-[#2c313d] bg-[#111318] text-zinc-100 hover:bg-[#181b22]"
+      }`}
+    >
+      {children}
+    </button>
   );
 }

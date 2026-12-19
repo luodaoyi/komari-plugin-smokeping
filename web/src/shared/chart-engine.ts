@@ -2,9 +2,11 @@ import type { SeriesRangeData, SmokeBucket } from "./types";
 
 export interface ChartColors {
   chartBg: string;
+  dotBorder: string;
   gridColor: string;
   textColor: string;
   smokeRgb: string;
+  subtleGrid?: boolean;
 }
 
 export interface ChartState {
@@ -96,8 +98,12 @@ export function drawSmokeCanvas(
   if (!ctx) return null;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  ctx.fillStyle = colors.chartBg;
-  ctx.fillRect(0, 0, W, H);
+  if (colors.chartBg === "transparent") {
+    ctx.clearRect(0, 0, W, H);
+  } else {
+    ctx.fillStyle = colors.chartBg;
+    ctx.fillRect(0, 0, W, H);
+  }
 
   const padL = 48;
   const padR = 16;
@@ -157,6 +163,7 @@ export function drawSmokeCanvas(
   ctx.fillStyle = colors.textColor;
   ctx.font = "500 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
   ctx.textAlign = "right";
+  if (colors.subtleGrid) ctx.setLineDash([2, 3]);
   for (let g = 0; g <= 3; g++) {
     const val = yMin + (ySpan * g) / 3;
     const y = Math.floor(yOf(val)) + 0.5;
@@ -170,13 +177,16 @@ export function drawSmokeCanvas(
   for (let xt = 0; xt <= 4; xt++) {
     const ts = startTs + (spanSec * xt) / 4;
     const x = Math.floor(xOf(ts)) + 0.5;
-    ctx.beginPath();
-    ctx.moveTo(x, padT);
-    ctx.lineTo(x, padT + plotH);
-    ctx.stroke();
+    if (!colors.subtleGrid || (xt > 0 && xt < 4)) {
+      ctx.beginPath();
+      ctx.moveTo(x, padT);
+      ctx.lineTo(x, padT + plotH);
+      ctx.stroke();
+    }
     ctx.textAlign = xt === 0 ? "left" : xt === 4 ? "right" : "center";
     ctx.fillText(fmtAxisTime(ts, spanSec), x, H - 6);
   }
+  ctx.setLineDash([]);
 
   ctx.save();
   ctx.beginPath();
@@ -265,7 +275,7 @@ export function drawSmokeCanvas(
       ctx.beginPath();
       ctx.arc(hx, hy, 4, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = colors.chartBg;
+      ctx.strokeStyle = colors.dotBorder;
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }

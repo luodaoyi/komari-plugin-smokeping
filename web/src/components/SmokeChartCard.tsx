@@ -50,21 +50,26 @@ export function SmokeChartCard({
   const isActive = activeId === cardId;
 
   const getColors = useCallback((): ChartColors => {
+    const isGlass = uiStyle === "liquid-glass";
     if (isLight) {
       return {
-        chartBg: "#ffffff",
-        gridColor: "rgba(113, 113, 122, 0.24)",
-        textColor: "#52525b",
+        chartBg: isGlass ? "transparent" : "#ffffff",
+        dotBorder: "#ffffff",
+        gridColor: isGlass ? "rgba(15, 23, 42, 0.08)" : "rgba(113, 113, 122, 0.24)",
+        textColor: isGlass ? "#475569" : "#52525b",
         smokeRgb: "15, 23, 42",
+        subtleGrid: isGlass,
       };
     }
     return {
-      chartBg: "#080a0e",
-      gridColor: "rgba(148, 163, 184, 0.22)",
-      textColor: "#8b8b95",
+      chartBg: isGlass ? "transparent" : "#080a0e",
+      dotBorder: "#12161f",
+      gridColor: isGlass ? "rgba(255, 255, 255, 0.1)" : "rgba(148, 163, 184, 0.22)",
+      textColor: isGlass ? "#94a3b8" : "#8b8b95",
       smokeRgb: "226, 232, 240",
+      subtleGrid: isGlass,
     };
-  }, [isLight]);
+  }, [isLight, uiStyle]);
 
   const redraw = useCallback(() => {
     const cv = canvasRef.current;
@@ -180,24 +185,35 @@ export function SmokeChartCard({
 
   const lg = rangeData?.legend;
   const hasData = (rangeData?.buckets?.length || 0) > 0;
+  const isGlass = uiStyle === "liquid-glass";
 
   return (
     <CardShell uiStyle={uiStyle} isLight={isLight} active={isActive} className="sp-chart-card-item">
-      <div className="h-10 px-3 border-b border-[var(--sp-border-soft)] flex items-center justify-between gap-2 shrink-0 flex-nowrap">
+      <div
+        className={`h-10 px-3 border-b flex items-center justify-between gap-2 shrink-0 flex-nowrap ${
+          isGlass ? "border-black/[0.06] dark:border-white/[0.09]" : "border-[var(--sp-border-soft)]"
+        }`}
+      >
         <div
           className="text-[12.5px] font-semibold text-[var(--sp-text)] min-w-0 flex-1 truncate"
           title={title}
         >
           {title}
         </div>
-        <div className="font-mono text-[11px] text-[var(--sp-subtle)] font-medium whitespace-nowrap shrink-0">
+        <div
+          className={`font-mono text-[10.5px] font-medium whitespace-nowrap shrink-0 ${
+            isGlass
+              ? "px-2 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] text-[var(--sp-muted)] border border-black/[0.05] dark:border-white/[0.08]"
+              : "text-[var(--sp-subtle)]"
+          }`}
+        >
           {metaText}
         </div>
       </div>
 
       <div
         className="px-3.5 py-2.5 shrink-0"
-        style={{ background: isLight ? "#ffffff" : "#080a0e" }}
+        style={{ background: isGlass ? "transparent" : isLight ? "#ffffff" : "#080a0e" }}
       >
         <canvas
           ref={canvasRef}
@@ -299,7 +315,13 @@ export function SmokeChartCard({
         />
       </div>
 
-      <div className="mt-auto min-h-[46px] px-3 py-2 border-t border-[var(--sp-border-soft)] bg-[var(--sp-surface)]/80 flex flex-wrap content-start gap-x-3 gap-y-1.5 text-[11px] font-mono text-[var(--sp-muted)]">
+      <div
+        className={`mt-auto min-h-[46px] px-3 py-2 border-t flex flex-wrap content-start gap-x-3 gap-y-1.5 text-[11px] font-mono text-[var(--sp-muted)] ${
+          isGlass
+            ? "border-black/[0.06] dark:border-white/[0.09] bg-white/25 dark:bg-black/20"
+            : "border-[var(--sp-border-soft)] bg-[var(--sp-surface)]/80"
+        }`}
+      >
         {lg ? (
           <>
             <span>
