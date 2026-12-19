@@ -16,7 +16,7 @@
       "author": "luodaoyi",
       "url": "https://github.com/luodaoyi/komari-plugin-smokeping",
       "download": "https://github.com/luodaoyi/komari-plugin-smokeping/releases/download/v0.1.1/smokeping-0.1.1.zip",
-      "sha256": "720fef8fdf9970e33f142c8e1e104387cd189dda36ed9c227b99698d07e0d89a",
+      "sha256": "22e10493d21092c0a77763096be2dc9f1c4c2603a8ec66cbcd5c52a4485b8f4b",
       "komari": ">=1.6.0"
     }
   ]
