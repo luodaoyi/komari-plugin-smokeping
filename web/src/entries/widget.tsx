@@ -15,11 +15,16 @@ import {
 import type { ThemeMode, UiStyle, UiStylePref } from "../shared/types";
 import "../styles/widget.css";
 
+function checkIsAdminPath(): boolean {
+  return location.pathname.includes("/admin") || location.hash.includes("/admin");
+}
+
 function SmokePingWidgetApp() {
   const [serverDefaultStyle, setServerDefaultStyle] = useState<UiStyle>("liquid-glass");
   const [stylePref, setStylePref] = useState<UiStylePref>(() => getStoredStylePref());
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => getStoredThemeMode());
   const [isLight, setIsLight] = useState<boolean>(() => resolveIsLight(getStoredThemeMode()));
+  const [isAdminPage, setIsAdminPage] = useState<boolean>(() => checkIsAdminPath());
 
   useEffect(() => {
     fetchUiConfig()
@@ -29,6 +34,28 @@ function SmokePingWidgetApp() {
         }
       })
       .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const syncRoute = () => setIsAdminPage(checkIsAdminPath());
+    window.addEventListener("popstate", syncRoute);
+    window.addEventListener("hashchange", syncRoute);
+    const origPush = history.pushState;
+    const origReplace = history.replaceState;
+    history.pushState = function (...args) {
+      origPush.apply(this, args);
+      syncRoute();
+    };
+    history.replaceState = function (...args) {
+      origReplace.apply(this, args);
+      syncRoute();
+    };
+    return () => {
+      window.removeEventListener("popstate", syncRoute);
+      window.removeEventListener("hashchange", syncRoute);
+      history.pushState = origPush;
+      history.replaceState = origReplace;
+    };
   }, []);
 
   useEffect(() => {
@@ -67,22 +94,30 @@ function SmokePingWidgetApp() {
   return (
     <>
       <GlassEngineRoot uiStyle={uiStyle} />
-      <FloatingDrawer
-        uiStyle={uiStyle}
-        stylePref={stylePref}
-        serverDefaultStyle={serverDefaultStyle}
-        themeMode={themeMode}
-        isLight={isLight}
-        onCycleStyle={(next) => {
-          setStoredStylePref(next);
-          setStylePref(next);
-        }}
-        onCycleTheme={(next) => {
-          setStoredThemeMode(next);
-          setThemeMode(next);
-        }}
-      />
-      <AdminDialogHelper onStyleChanged={(s) => setServerDefaultStyle(s)} />
+      {!isAdminPage && (
+        <FloatingDrawer
+          uiStyle={uiStyle}
+          stylePref={stylePref}
+          serverDefaultStyle={serverDefaultStyle}
+          themeMode={themeMode}
+          isLight={isLight}
+          onCycleStyle={(next) => {
+            setStoredStylePref(next);
+            setStylePref(next);
+          }}
+          onCycleTheme={(next) => {
+            setStoredThemeMode(next);
+            setThemeMode(next);
+          }}
+        />
+      )}
+      {isAdminPage && (
+        <AdminDialogHelper
+          uiStyle={uiStyle}
+          isLight={isLight}
+          onStyleChanged={(s) => setServerDefaultStyle(s)}
+        />
+      )}
     </>
   );
 }

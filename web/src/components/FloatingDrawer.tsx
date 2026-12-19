@@ -15,12 +15,11 @@ import type {
   UiStyle,
   UiStylePref,
 } from "../shared/types";
-import { ControlButton, RangeSelector, SurfaceShell } from "./GlassShell";
+import { ControlButton, ControlLink, RangeSelector, SurfaceShell } from "./GlassShell";
 import { GlassButton } from "./liquid-glass";
 import { SmokeChartCard } from "./SmokeChartCard";
 
 const GITHUB_REPO_URL = "https://github.com/luodaoyi/komari-plugin-smokeping";
-const OPEN_KEY = "sp_drawer_open_v1";
 const WIDE_KEY = "sp_drawer_wide_v1";
 
 const DRAWER_RANGES: Array<{ value: RangeKey; label: string }> = [
@@ -53,13 +52,8 @@ export function FloatingDrawer({
   onCycleStyle: (next: UiStylePref) => void;
   onCycleTheme: (next: ThemeMode) => void;
 }) {
-  const [isOpen, setIsOpen] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(OPEN_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
+  // 每次刷新页面始终默认折叠隐藏，不持久化打开状态
+  const [isOpen, setIsOpen] = useState<boolean>(false);
   const [isWide, setIsWide] = useState<boolean>(() => {
     try {
       return localStorage.getItem(WIDE_KEY) === "1";
@@ -74,14 +68,6 @@ export function FloatingDrawer({
   const [seriesMap, setSeriesMap] = useState<Record<string, SeriesResponse>>({});
   const [kpis, setKpis] = useState({ targets: "-", med: "-", loss: "-" });
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(OPEN_KEY, isOpen ? "1" : "0");
-    } catch {
-      // ignore
-    }
-  }, [isOpen]);
 
   useEffect(() => {
     try {
@@ -171,6 +157,8 @@ export function FloatingDrawer({
     [isWide]
   );
 
+  const isGlass = uiStyle === "liquid-glass";
+
   return (
     <>
       {isOpen && (
@@ -181,17 +169,29 @@ export function FloatingDrawer({
             bottom: 58,
             width: panelWidth,
             maxHeight: "calc(100vh - 76px)",
-            transition: "width 180ms cubic-bezier(0.22,1,0.36,1)",
           }}
         >
-          <button
-            type="button"
-            onClick={() => setIsWide((v) => !v)}
-            title={isWide ? "收窄侧栏" : "向左展开宽屏模式"}
-            className="sp-interactive absolute -left-[22px] top-1/2 -translate-y-1/2 w-[22px] h-[56px] rounded-l-md border border-r-0 border-[var(--sp-border)] bg-[var(--sp-bg)] text-[var(--sp-muted)] hover:text-[var(--sp-text)] flex items-center justify-center text-sm font-bold cursor-pointer shadow-[-4px_0_12px_rgba(0,0,0,0.18)] z-10"
-          >
-            {isWide ? "›" : "‹"}
-          </button>
+          {isGlass ? (
+            <GlassButton
+              size="sm"
+              material="clear"
+              pull={false}
+              onClick={() => setIsWide((v) => !v)}
+              title={isWide ? "收窄侧栏" : "向左展开宽屏模式"}
+              className="sp-interactive !absolute -left-[26px] top-1/2 -translate-y-1/2 !w-[24px] !h-[56px] !px-0 !rounded-l-xl !rounded-r-none text-sm font-bold z-10 shadow-md"
+            >
+              {isWide ? "›" : "‹"}
+            </GlassButton>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsWide((v) => !v)}
+              title={isWide ? "收窄侧栏" : "向左展开宽屏模式"}
+              className="sp-interactive absolute -left-[22px] top-1/2 -translate-y-1/2 w-[22px] h-[56px] rounded-l-md border border-r-0 border-[var(--sp-border)] bg-[var(--sp-bg)] text-[var(--sp-muted)] hover:text-[var(--sp-text)] flex items-center justify-center text-sm font-bold cursor-pointer shadow-[-4px_0_12px_rgba(0,0,0,0.18)] z-10"
+            >
+              {isWide ? "›" : "‹"}
+            </button>
+          )}
 
           <SurfaceShell
             uiStyle={uiStyle}
@@ -200,7 +200,11 @@ export function FloatingDrawer({
             className="flex flex-col w-full max-h-[calc(100vh-76px)]"
           >
             {/* 顶部控制栏 */}
-            <div className="px-3.5 py-2.5 border-b border-[var(--sp-border)] flex items-center justify-between gap-2 flex-wrap shrink-0">
+            <div
+              className={`px-3.5 py-2.5 border-b flex items-center justify-between gap-2 flex-wrap shrink-0 ${
+                isGlass ? "border-black/10 dark:border-white/14" : "border-[var(--sp-border)]"
+              }`}
+            >
               <div className="flex items-center gap-2 text-[13.5px] font-semibold tracking-tight text-[var(--sp-text)]">
                 <span className="w-2 h-2 rounded-full bg-green-500 inline-block" />
                 <span>SmokePing 监控</span>
@@ -209,6 +213,7 @@ export function FloatingDrawer({
                 <RangeSelector uiStyle={uiStyle} value={range} onChange={setRange} options={DRAWER_RANGES} />
                 <ControlButton
                   uiStyle={uiStyle}
+                  isLight={isLight}
                   onClick={() => onCycleStyle(nextStylePref(stylePref))}
                   title="切换液态玻璃 / 经典实色样式"
                 >
@@ -216,30 +221,49 @@ export function FloatingDrawer({
                 </ControlButton>
                 <ControlButton
                   uiStyle={uiStyle}
+                  isLight={isLight}
                   onClick={() => onCycleTheme(nextThemeMode(themeMode))}
                   title="切换自动 / 亮色 / 暗色主题"
                 >
                   {formatThemeLabel(themeMode, isLight)}
                 </ControlButton>
-                <ControlButton uiStyle={uiStyle} onClick={() => loadCharts()} title="刷新数据">
-                  {loading ? "加载..." : "刷新"}
+                <ControlButton uiStyle={uiStyle} isLight={isLight} onClick={() => loadCharts()} title="刷新数据">
+                  刷新
                 </ControlButton>
-                <ControlButton uiStyle={uiStyle} onClick={() => setIsOpen(false)} title="收起面板">
+                <ControlButton uiStyle={uiStyle} isLight={isLight} onClick={() => setIsOpen(false)} title="收起面板">
                   收起
                 </ControlButton>
               </div>
             </div>
 
             {/* 吸顶固定 KPI 栏 */}
-            <div className="px-3.5 py-2 border-b border-[var(--sp-border)] bg-[var(--sp-surface)]/85 shrink-0">
-              <div className="grid grid-cols-3 rounded-[6px] border border-[var(--sp-border)] bg-[var(--sp-bg)]/90 overflow-hidden">
-                <div className="px-2.5 py-1.5 border-r border-[var(--sp-border)] flex flex-col gap-0.5 min-w-0">
+            <div
+              className={`px-3.5 py-2 border-b shrink-0 ${
+                isGlass ? "border-black/10 dark:border-white/14" : "border-[var(--sp-border)] bg-[var(--sp-surface)]/85"
+              }`}
+            >
+              <div
+                className={`grid grid-cols-3 rounded-xl overflow-hidden border ${
+                  isGlass
+                    ? "border-black/10 dark:border-white/14 bg-white/48 dark:bg-white/[0.06] backdrop-blur-sm"
+                    : "border-[var(--sp-border)] bg-[var(--sp-bg)]/90 rounded-[6px]"
+                }`}
+              >
+                <div
+                  className={`px-2.5 py-1.5 border-r flex flex-col gap-0.5 min-w-0 ${
+                    isGlass ? "border-black/10 dark:border-white/12" : "border-[var(--sp-border)]"
+                  }`}
+                >
                   <span className="text-[10.5px] text-[var(--sp-subtle)] font-medium whitespace-nowrap">靶点 / 链路</span>
                   <span className="text-[12.5px] font-semibold text-[var(--sp-text)] tabular-nums whitespace-nowrap truncate">
                     {kpis.targets}
                   </span>
                 </div>
-                <div className="px-2.5 py-1.5 border-r border-[var(--sp-border)] flex flex-col gap-0.5 min-w-0">
+                <div
+                  className={`px-2.5 py-1.5 border-r flex flex-col gap-0.5 min-w-0 ${
+                    isGlass ? "border-black/10 dark:border-white/12" : "border-[var(--sp-border)]"
+                  }`}
+                >
                   <span className="text-[10.5px] text-[var(--sp-subtle)] font-medium whitespace-nowrap">中位延迟</span>
                   <span className="text-[12.5px] font-semibold text-[var(--sp-text)] tabular-nums whitespace-nowrap truncate">
                     {kpis.med}
@@ -255,23 +279,24 @@ export function FloatingDrawer({
             </div>
 
             {/* 可滚动图表区 */}
-            <div className="sp-scroll p-3.5 overflow-y-auto flex-1 min-h-0 bg-[var(--sp-surface)]/75">
+            <div
+              data-glass-skip=""
+              className={`sp-scroll p-3.5 overflow-y-auto flex-1 min-h-0 ${
+                isGlass ? "bg-transparent" : "bg-[var(--sp-surface)]/75"
+              }`}
+            >
               {errorMsg && (
                 <div className="p-4 rounded-md border border-[var(--sp-border)] bg-[var(--sp-bg)] text-xs text-red-400">
                   加载失败：{errorMsg}
                 </div>
               )}
               {!errorMsg && pairs.length === 0 && (
-                <div className="p-6 text-center text-xs text-[var(--sp-muted)] rounded-md border border-[var(--sp-border)] bg-[var(--sp-bg)]">
+                <div className="p-6 text-center text-xs text-[var(--sp-muted)] rounded-xl border border-black/10 dark:border-white/12 bg-white/50 dark:bg-white/[0.06]">
                   {loading ? "加载图表中..." : "暂未配置探测靶点，请进入「管理 → SmokePing 靶点管理」添加目标。"}
                 </div>
               )}
               {pairs.length > 0 && (
-                <div
-                  className={`grid gap-3 items-stretch ${
-                    isWide ? "grid-cols-2" : "grid-cols-1"
-                  }`}
-                >
+                <div className={`grid gap-3 items-stretch ${isWide ? "grid-cols-2" : "grid-cols-1"}`}>
                   {pairs.map((p) => {
                     const key = `${p.target.id}__${p.node.uuid}`;
                     const sr = seriesMap[key];
@@ -300,23 +325,23 @@ export function FloatingDrawer({
             </div>
 
             {/* 底部栏 */}
-            <div className="px-3.5 py-2 border-t border-[var(--sp-border)] flex items-center justify-between gap-2 text-xs text-[var(--sp-muted)] shrink-0">
-              <a
-                href={GITHUB_REPO_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[var(--sp-muted)] hover:text-[var(--sp-text)] no-underline inline-flex items-center gap-1.5"
-              >
+            <div
+              className={`px-3.5 py-2 border-t flex items-center justify-between gap-2 text-xs text-[var(--sp-muted)] shrink-0 ${
+                isGlass ? "border-black/10 dark:border-white/14" : "border-[var(--sp-border)]"
+              }`}
+            >
+              <ControlLink uiStyle={uiStyle} isLight={isLight} href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">
                 GitHub ↗
-              </a>
-              <a
+              </ControlLink>
+              <ControlLink
+                uiStyle={uiStyle}
+                isLight={isLight}
                 href="/api/plugin/smokeping/public.html"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-2.5 py-1 rounded-[5px] border border-[var(--sp-border)] bg-[var(--sp-surface)] text-[var(--sp-text)] hover:opacity-90 no-underline text-[11.5px] font-medium"
               >
                 完整图表 ↗
-              </a>
+              </ControlLink>
             </div>
           </SurfaceShell>
         </div>
@@ -324,7 +349,7 @@ export function FloatingDrawer({
 
       {/* 常驻右下角悬浮入口按钮：展开后不消失，点击即切换显隐 */}
       <div className="sp-interactive fixed z-[99991]" style={{ right: 18, bottom: 16 }}>
-        {uiStyle === "liquid-glass" ? (
+        {isGlass ? (
           <GlassButton
             size="sm"
             material="clear"

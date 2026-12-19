@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ControlButton, GlassEngineRoot, SurfaceShell } from "../components/GlassShell";
+import { ControlButton, ControlLink, GlassEngineRoot, RangeSelector, SurfaceShell } from "../components/GlassShell";
 import {
   deleteTarget,
   fetchAdminState,
@@ -26,6 +26,11 @@ import type {
 } from "../shared/types";
 import "../styles/page.css";
 
+const STYLE_OPTIONS: Array<{ value: UiStyle; label: string }> = [
+  { value: "liquid-glass", label: "液态玻璃（Liquid Glass · 默认）" },
+  { value: "classic", label: "经典实色（Classic）" },
+];
+
 function AdminSmokePingPage() {
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => getStoredThemeMode());
   const [isLight, setIsLight] = useState<boolean>(() => resolveIsLight(getStoredThemeMode()));
@@ -34,7 +39,6 @@ function AdminSmokePingPage() {
   const [nodes, setNodes] = useState<KomariNodeInfo[]>([]);
   const [status, setStatus] = useState("");
 
-  // 表单状态
   const [editId, setEditId] = useState<string>("");
   const [targetMode, setTargetMode] = useState<TargetMode>("manual");
   const [name, setName] = useState("");
@@ -138,43 +142,57 @@ function AdminSmokePingPage() {
     setSelectedNodes(t.node_uuids.length ? t.node_uuids : nodes.map((n) => n.uuid));
   };
 
+  const isGlass = defaultStyle === "liquid-glass";
+  const fieldCls = isGlass
+    ? `w-full px-2.5 py-1.5 rounded-xl border text-xs outline-none backdrop-blur-sm ${
+        isLight
+          ? "bg-white/75 border-black/10 text-neutral-900"
+          : "bg-white/[0.08] border-white/14 text-zinc-100"
+      }`
+    : "w-full px-2.5 py-1.5 rounded border border-[var(--sp-border)] bg-[var(--sp-bg)] text-[var(--sp-text)] text-xs outline-none";
+
   return (
     <div
       data-theme={isLight ? "light" : "dark"}
       style={{ colorScheme: isLight ? "light" : "dark" }}
-      className={`sp-page-root ${isLight ? "sp-light" : "sp-dark"} ${
-        defaultStyle === "liquid-glass" ? "sp-glass-bg" : ""
-      }`}
+      className={`sp-page-root ${isLight ? "sp-light" : "sp-dark"} ${isGlass ? "sp-glass-bg" : ""}`}
     >
       <GlassEngineRoot uiStyle={defaultStyle} />
 
       <div className="max-w-[1140px] mx-auto px-5 py-5 space-y-4">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <h1 className="m-0 text-base font-semibold">SmokePing 靶点与全局样式管理</h1>
-          <div className="flex items-center gap-2">
-            <ControlButton
-              uiStyle={defaultStyle}
-              onClick={() => {
-                const next = nextThemeMode(themeMode);
-                setStoredThemeMode(next);
-                setThemeMode(next);
-              }}
-            >
-              {formatThemeLabel(themeMode, isLight)}
-            </ControlButton>
-            <a
-              href="/api/plugin/smokeping/public.html"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="h-7 px-3 rounded-[5px] border border-[var(--sp-border)] bg-[var(--sp-panel)] text-[var(--sp-text)] text-xs font-medium inline-flex items-center no-underline"
-            >
-              打开烟雾图 ↗
-            </a>
+        <SurfaceShell uiStyle={defaultStyle} isLight={isLight} clearBackdrop={false} className="px-4 py-3">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <h1 className="m-0 text-base font-semibold flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-green-500 inline-block" />
+              SmokePing 靶点与全局样式管理
+            </h1>
+            <div className="flex items-center gap-2">
+              <ControlButton
+                uiStyle={defaultStyle}
+                isLight={isLight}
+                onClick={() => {
+                  const next = nextThemeMode(themeMode);
+                  setStoredThemeMode(next);
+                  setThemeMode(next);
+                }}
+              >
+                {formatThemeLabel(themeMode, isLight)}
+              </ControlButton>
+              <ControlLink
+                uiStyle={defaultStyle}
+                isLight={isLight}
+                href="/api/plugin/smokeping/public.html"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                打开烟雾图 ↗
+              </ControlLink>
+            </div>
           </div>
-        </div>
+        </SurfaceShell>
 
         {/* 全局默认界面样式配置卡 */}
-        <SurfaceShell uiStyle={defaultStyle} isLight={isLight} className="p-4">
+        <SurfaceShell uiStyle={defaultStyle} isLight={isLight} clearBackdrop={false} className="p-4">
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div>
               <div className="text-sm font-semibold">前端弹窗与展示页默认样式</div>
@@ -182,46 +200,25 @@ function AdminSmokePingPage() {
                 所有访客未手动覆盖时均采用此默认样式；访客也可在界面顶栏实时自行切换。
               </div>
             </div>
-            <div className="inline-flex gap-2">
-              <button
-                type="button"
-                onClick={() => handleSaveUiStyle("liquid-glass")}
-                className={`px-3.5 py-1.5 rounded-md border text-xs font-semibold cursor-pointer ${
-                  defaultStyle === "liquid-glass"
-                    ? "bg-blue-600 text-white border-blue-600"
-                    : "border-[var(--sp-border)] bg-[var(--sp-panel2)] text-[var(--sp-text)]"
-                }`}
-              >
-                液态玻璃（Liquid Glass · 默认）
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSaveUiStyle("classic")}
-                className={`px-3.5 py-1.5 rounded-md border text-xs font-semibold cursor-pointer ${
-                  defaultStyle === "classic"
-                    ? "bg-blue-600 text-white border-blue-600"
-                    : "border-[var(--sp-border)] bg-[var(--sp-panel2)] text-[var(--sp-text)]"
-                }`}
-              >
-                经典实色（Classic）
-              </button>
-            </div>
+            <RangeSelector
+              uiStyle={defaultStyle}
+              value={defaultStyle}
+              onChange={handleSaveUiStyle}
+              options={STYLE_OPTIONS}
+              ariaLabel="前端默认样式"
+            />
           </div>
           {status && <div className="text-xs text-blue-400 mt-2">{status}</div>}
         </SurfaceShell>
 
         {/* 新增/编辑靶点表单 */}
-        <SurfaceShell uiStyle={defaultStyle} isLight={isLight} className="p-4">
+        <SurfaceShell uiStyle={defaultStyle} isLight={isLight} clearBackdrop={false} className="p-4">
           <h2 className="text-sm font-semibold m-0 mb-3">{editId ? "编辑探测靶点" : "新增探测靶点"}</h2>
           <form onSubmit={handleSaveTarget} className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               <div>
                 <label className="block text-[var(--sp-muted)] mb-1">目标类型</label>
-                <select
-                  value={targetMode}
-                  onChange={(e) => setTargetMode(e.target.value as TargetMode)}
-                  className="w-full px-2.5 py-1.5 rounded border border-[var(--sp-border)] bg-[var(--sp-bg)] text-[var(--sp-text)]"
-                >
+                <select value={targetMode} onChange={(e) => setTargetMode(e.target.value as TargetMode)} className={fieldCls}>
                   <option value="manual">手动地址（IP / 域名）</option>
                   <option value="node">选择节点（节点互测）</option>
                 </select>
@@ -232,7 +229,7 @@ function AdminSmokePingPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="例：AWS 新加坡 IPv6"
-                  className="w-full px-2.5 py-1.5 rounded border border-[var(--sp-border)] bg-[var(--sp-bg)] text-[var(--sp-text)]"
+                  className={fieldCls}
                 />
               </div>
               {targetMode === "manual" ? (
@@ -242,18 +239,14 @@ function AdminSmokePingPage() {
                     value={host}
                     onChange={(e) => setHost(e.target.value)}
                     placeholder="IPv4 / IPv6 / 域名"
-                    className="w-full px-2.5 py-1.5 rounded border border-[var(--sp-border)] bg-[var(--sp-bg)] text-[var(--sp-text)]"
+                    className={fieldCls}
                   />
                 </div>
               ) : (
                 <>
                   <div>
                     <label className="block text-[var(--sp-muted)] mb-1">被探测节点</label>
-                    <select
-                      value={targetNodeUuid}
-                      onChange={(e) => setTargetNodeUuid(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded border border-[var(--sp-border)] bg-[var(--sp-bg)] text-[var(--sp-text)]"
-                    >
+                    <select value={targetNodeUuid} onChange={(e) => setTargetNodeUuid(e.target.value)} className={fieldCls}>
                       {nodes.map((n) => (
                         <option key={n.uuid} value={n.uuid}>
                           {n.name}
@@ -263,11 +256,7 @@ function AdminSmokePingPage() {
                   </div>
                   <div>
                     <label className="block text-[var(--sp-muted)] mb-1">节点地址协议</label>
-                    <select
-                      value={targetIpVer}
-                      onChange={(e) => setTargetIpVer(e.target.value as IpVersion)}
-                      className="w-full px-2.5 py-1.5 rounded border border-[var(--sp-border)] bg-[var(--sp-bg)] text-[var(--sp-text)]"
-                    >
+                    <select value={targetIpVer} onChange={(e) => setTargetIpVer(e.target.value as IpVersion)} className={fieldCls}>
                       <option value="ipv4">IPv4</option>
                       <option value="ipv6">IPv6</option>
                     </select>
@@ -276,11 +265,7 @@ function AdminSmokePingPage() {
               )}
               <div>
                 <label className="block text-[var(--sp-muted)] mb-1">探测协议</label>
-                <select
-                  value={probeType}
-                  onChange={(e) => setProbeType(e.target.value as ProbeType)}
-                  className="w-full px-2.5 py-1.5 rounded border border-[var(--sp-border)] bg-[var(--sp-bg)] text-[var(--sp-text)]"
-                >
+                <select value={probeType} onChange={(e) => setProbeType(e.target.value as ProbeType)} className={fieldCls}>
                   <option value="icmp6">ICMPv6</option>
                   <option value="icmp">ICMPv4</option>
                   <option value="tcp">TCP</option>
@@ -289,11 +274,7 @@ function AdminSmokePingPage() {
               </div>
               <div>
                 <label className="block text-[var(--sp-muted)] mb-1">分组</label>
-                <input
-                  value={group}
-                  onChange={(e) => setGroup(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded border border-[var(--sp-border)] bg-[var(--sp-bg)] text-[var(--sp-text)]"
-                />
+                <input value={group} onChange={(e) => setGroup(e.target.value)} className={fieldCls} />
               </div>
               <div>
                 <label className="block text-[var(--sp-muted)] mb-1">步长（秒）</label>
@@ -301,7 +282,7 @@ function AdminSmokePingPage() {
                   type="number"
                   value={stepSec}
                   onChange={(e) => setStepSec(Number(e.target.value) || 60)}
-                  className="w-full px-2.5 py-1.5 rounded border border-[var(--sp-border)] bg-[var(--sp-bg)] text-[var(--sp-text)]"
+                  className={fieldCls}
                 />
               </div>
               <div>
@@ -310,7 +291,7 @@ function AdminSmokePingPage() {
                   type="number"
                   value={pings}
                   onChange={(e) => setPings(Number(e.target.value) || 20)}
-                  className="w-full px-2.5 py-1.5 rounded border border-[var(--sp-border)] bg-[var(--sp-bg)] text-[var(--sp-text)]"
+                  className={fieldCls}
                 />
               </div>
             </div>
@@ -323,7 +304,13 @@ function AdminSmokePingPage() {
                   return (
                     <label
                       key={n.uuid}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[var(--sp-border)] bg-[var(--sp-panel2)] text-xs cursor-pointer"
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs cursor-pointer ${
+                        isGlass
+                          ? isLight
+                            ? "border-black/10 bg-white/60"
+                            : "border-white/14 bg-white/[0.06]"
+                          : "border-[var(--sp-border)] bg-[var(--sp-panel2)]"
+                      }`}
                     >
                       <input
                         type="checkbox"
@@ -344,27 +331,20 @@ function AdminSmokePingPage() {
             </div>
 
             <div className="flex gap-2">
-              <button
-                type="submit"
-                className="px-4 py-1.5 rounded-md bg-blue-600 text-white text-xs font-semibold border-0 cursor-pointer"
-              >
+              <ControlButton uiStyle={defaultStyle} isLight={isLight} active type="submit">
                 {editId ? "保存修改" : "+ 添加靶点"}
-              </button>
+              </ControlButton>
               {editId && (
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  className="px-3 py-1.5 rounded-md border border-[var(--sp-border)] bg-transparent text-xs cursor-pointer"
-                >
+                <ControlButton uiStyle={defaultStyle} isLight={isLight} onClick={resetForm}>
                   取消编辑
-                </button>
+                </ControlButton>
               )}
             </div>
           </form>
         </SurfaceShell>
 
         {/* 已有靶点表格 */}
-        <SurfaceShell uiStyle={defaultStyle} isLight={isLight} className="p-4">
+        <SurfaceShell uiStyle={defaultStyle} isLight={isLight} clearBackdrop={false} className="p-4">
           <h2 className="text-sm font-semibold m-0 mb-3">已配置探测靶点（{targets.length}）</h2>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-xs">
@@ -388,37 +368,36 @@ function AdminSmokePingPage() {
                       {t.probe_type.toUpperCase()} · {t.step_sec}s × {t.pings}包
                     </td>
                     <td className="py-2.5 pr-3">{t.node_uuids.length || nodes.length}</td>
-                    <td className="py-2.5 text-right space-x-1.5 whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => startEdit(t)}
-                        className="px-2 py-1 rounded border border-[var(--sp-border)] bg-transparent text-[11px] cursor-pointer"
-                      >
-                        编辑
-                      </button>
-                      {nodes[0] && (
-                        <button
-                          type="button"
+                    <td className="py-2.5 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <ControlButton uiStyle={defaultStyle} isLight={isLight} onClick={() => startEdit(t)}>
+                          编辑
+                        </ControlButton>
+                        {nodes[0] && (
+                          <ControlButton
+                            uiStyle={defaultStyle}
+                            isLight={isLight}
+                            onClick={async () => {
+                              const nid = t.node_uuids[0] || nodes[0].uuid;
+                              await simulateTargetData(t.id, nid, 180);
+                              setStatus(`已为 ${t.name} 生成 180 分钟模拟数据`);
+                            }}
+                          >
+                            灌模拟数据
+                          </ControlButton>
+                        )}
+                        <ControlButton
+                          uiStyle={defaultStyle}
+                          isLight={isLight}
                           onClick={async () => {
-                            const nid = t.node_uuids[0] || nodes[0].uuid;
-                            await simulateTargetData(t.id, nid, 180);
-                            setStatus(`已为 ${t.name} 生成 180 分钟模拟数据`);
+                            await deleteTarget(t.id);
+                            await loadAll();
                           }}
-                          className="px-2 py-1 rounded border border-[var(--sp-border)] bg-transparent text-[11px] cursor-pointer"
+                          className="!bg-red-600/85 !text-white !border-red-500/40"
                         >
-                          灌模拟数据
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await deleteTarget(t.id);
-                          await loadAll();
-                        }}
-                        className="px-2 py-1 rounded bg-red-600 text-white border-0 text-[11px] cursor-pointer"
-                      >
-                        删除
-                      </button>
+                          删除
+                        </ControlButton>
+                      </div>
                     </td>
                   </tr>
                 ))}

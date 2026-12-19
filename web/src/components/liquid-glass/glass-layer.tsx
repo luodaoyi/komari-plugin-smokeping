@@ -1284,6 +1284,7 @@ export function GlassLayer({
     // box that scrolls beside it is the engine's to take again: see `around` on GlassView.)
     const onScroll = (e: Event) => {
       const box = e.target instanceof Element ? e.target : null
+      if (box && (box.hasAttribute('data-glass-skip') || box.closest('[data-glass-skip]'))) return
       if (!box) page.scrolled = true
       else if (box.contains(host)) page.stale = true
       else {

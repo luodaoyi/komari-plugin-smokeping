@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ControlButton, GlassEngineRoot, SurfaceShell } from "../components/GlassShell";
+import { ControlButton, ControlLink, GlassEngineRoot, RangeSelector, SurfaceShell } from "../components/GlassShell";
 import { SmokeChartCard } from "../components/SmokeChartCard";
 import { fetchSeries, fetchSummary, fetchUiConfig } from "../shared/api";
 import {
@@ -115,6 +115,17 @@ function PublicSmokePingPage() {
     return acc;
   }, {});
 
+  const nodeTabOptions = (currentTarget?.nodes || []).map((n) => {
+    const med =
+      n.latest?.median !== null && n.latest?.median !== undefined
+        ? ` (${n.latest.median}ms${n.latest.pings === 1 ? " · 原生" : ""})`
+        : "";
+    return {
+      value: n.uuid,
+      label: `${n.region ? `${n.region} ` : ""}${n.name}${med}`,
+    };
+  });
+
   return (
     <div
       data-theme={isLight ? "light" : "dark"}
@@ -126,7 +137,7 @@ function PublicSmokePingPage() {
       <GlassEngineRoot uiStyle={uiStyle} />
 
       <div className="max-w-[1440px] mx-auto px-5 py-4">
-        <SurfaceShell uiStyle={uiStyle} isLight={isLight} className="mb-3 px-4 py-3">
+        <SurfaceShell uiStyle={uiStyle} isLight={isLight} clearBackdrop={false} className="mb-3 px-4 py-3">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <h1 className="m-0 text-base font-semibold tracking-tight flex items-center gap-2">
@@ -142,6 +153,7 @@ function PublicSmokePingPage() {
             <div className="flex items-center gap-2 flex-wrap">
               <ControlButton
                 uiStyle={uiStyle}
+                isLight={isLight}
                 onClick={() => {
                   const next = nextStylePref(stylePref);
                   setStoredStylePref(next);
@@ -152,6 +164,7 @@ function PublicSmokePingPage() {
               </ControlButton>
               <ControlButton
                 uiStyle={uiStyle}
+                isLight={isLight}
                 onClick={() => {
                   const next = nextThemeMode(themeMode);
                   setStoredThemeMode(next);
@@ -160,22 +173,19 @@ function PublicSmokePingPage() {
               >
                 {formatThemeLabel(themeMode, isLight)}
               </ControlButton>
-              <ControlButton uiStyle={uiStyle} onClick={() => loadAll()}>
+              <ControlButton uiStyle={uiStyle} isLight={isLight} onClick={() => loadAll()}>
                 刷新
               </ControlButton>
-              <a
-                href="/api/admin/plugin/smokeping/admin.html"
-                className="h-7 px-2.5 rounded-[5px] border border-[var(--sp-border)] bg-[var(--sp-panel2)] text-[var(--sp-text)] text-xs font-medium inline-flex items-center no-underline"
-              >
+              <ControlLink uiStyle={uiStyle} isLight={isLight} href="/api/admin/plugin/smokeping/admin.html">
                 管理配置 ↗
-              </a>
+              </ControlLink>
             </div>
           </div>
         </SurfaceShell>
 
         <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-3.5 items-start">
           {/* 左侧分组与靶点栏 */}
-          <SurfaceShell uiStyle={uiStyle} isLight={isLight} className="p-3">
+          <SurfaceShell uiStyle={uiStyle} isLight={isLight} clearBackdrop={false} className="p-3">
             <div className="text-xs font-semibold text-[var(--sp-subtle)] uppercase tracking-wider mb-2">
               探测目标
             </div>
@@ -198,9 +208,11 @@ function PublicSmokePingPage() {
                               setSelectedNodeUuid(t.nodes[0].uuid);
                             }
                           }}
-                          className={`w-full text-left px-2.5 py-2 rounded-md border text-xs cursor-pointer transition-colors ${
+                          className={`w-full text-left px-2.5 py-2 rounded-xl border text-xs cursor-pointer transition-colors ${
                             active
-                              ? "border-[var(--sp-accent)] bg-[var(--sp-panel2)] text-[var(--sp-text)] font-semibold"
+                              ? uiStyle === "liquid-glass"
+                                ? "border-black/15 dark:border-white/25 bg-white/70 dark:bg-white/[0.12] text-[var(--sp-text)] font-semibold shadow-sm"
+                                : "border-[var(--sp-accent)] bg-[var(--sp-panel2)] text-[var(--sp-text)] font-semibold"
                               : "border-transparent hover:border-[var(--sp-border)] text-[var(--sp-muted)]"
                           }`}
                         >
@@ -219,30 +231,15 @@ function PublicSmokePingPage() {
 
           {/* 右侧节点选项卡 + 6 档全周期图 */}
           <div>
-            {currentTarget && (
-              <div className="flex flex-wrap gap-1.5 mb-3">
-                {(currentTarget.nodes || []).map((n) => {
-                  const active = n.uuid === selectedNodeUuid;
-                  const med =
-                    n.latest?.median !== null && n.latest?.median !== undefined
-                      ? ` (${n.latest.median}ms${n.latest.pings === 1 ? " · 原生" : ""})`
-                      : "";
-                  return (
-                    <button
-                      key={n.uuid}
-                      type="button"
-                      onClick={() => setSelectedNodeUuid(n.uuid)}
-                      className={`px-3 py-1.5 rounded-md border text-xs cursor-pointer ${
-                        active
-                          ? "border-[var(--sp-accent)] bg-[var(--sp-panel)] text-[var(--sp-text)] font-semibold"
-                          : "border-[var(--sp-border)] bg-[var(--sp-panel2)] text-[var(--sp-muted)]"
-                      }`}
-                    >
-                      {n.region} {n.name}
-                      {med}
-                    </button>
-                  );
-                })}
+            {currentTarget && nodeTabOptions.length > 0 && (
+              <div className="mb-3 overflow-x-auto pb-1">
+                <RangeSelector
+                  uiStyle={uiStyle}
+                  value={selectedNodeUuid}
+                  onChange={setSelectedNodeUuid}
+                  options={nodeTabOptions}
+                  ariaLabel="监控源节点"
+                />
               </div>
             )}
 
