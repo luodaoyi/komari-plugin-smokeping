@@ -246,7 +246,7 @@ export function FloatingDrawer({
   }, [isOpen]);
 
   const panelWidth = useMemo(
-    () => (isWide ? "min(1160px, calc(100vw - 36px))" : "min(472px, calc(100vw - 36px))"),
+    () => (isWide ? "min(1160px, calc(100vw - 40px))" : "min(472px, calc(100vw - 40px))"),
     [isWide]
   );
 
@@ -294,20 +294,36 @@ export function FloatingDrawer({
     </div>
   );
 
+  const pullTab = (
+    <FloatingGlassPill
+      uiStyle={uiStyle}
+      isLight={isLight}
+      onClick={cycleRightButton}
+      title={
+        viewMode === "closed"
+          ? "点击显示 SmokePing 监控"
+          : viewMode === "compact"
+          ? "点击向左展开宽屏大图模式"
+          : "点击收起隐藏 SmokePing 面板"
+      }
+      className="!w-[34px] !h-auto !py-3.5 !px-0 !rounded-l-2xl !rounded-r-none border-r-0 shrink-0"
+    >
+      <span className="flex flex-col items-center gap-2 leading-none">
+        <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />
+        <span className="text-[11px] font-semibold tracking-wide [writing-mode:vertical-rl]">
+          SmokePing
+        </span>
+        <ChevronIcon dir={viewMode === "wide" ? "right" : "left"} />
+      </span>
+    </FloatingGlassPill>
+  );
+
   return (
     <div className="fixed inset-y-0 right-0 z-[99990] flex items-center justify-end pointer-events-none">
       {isOpen ? (
         <div className="sp-interactive pointer-events-auto flex items-center">
-          {/* 展开后手柄跟随面板左侧拉动：显示 -> 展开 -> 收起隐藏 */}
-          <FloatingGlassPill
-            uiStyle={uiStyle}
-            isLight={isLight}
-            onClick={cycleRightButton}
-            title={viewMode === "compact" ? "点击向左展开宽屏大图模式" : "点击收起隐藏 SmokePing 面板"}
-            className="!w-[28px] !h-[72px] !px-0 !rounded-l-2xl !rounded-r-none border-r-0 shrink-0"
-          >
-            <ChevronIcon dir={viewMode === "compact" ? "left" : "right"} />
-          </FloatingGlassPill>
+          {/* 展开后手柄跟随面板左侧拉动：保持同款样式，仅切换箭头方向 */}
+          {pullTab}
           <div
             ref={panelRef}
             className="relative flex flex-col"
@@ -526,23 +542,7 @@ export function FloatingDrawer({
         </div>
       ) : (
         /* 收起状态：最右侧入口按钮，点击从右侧拉出面板 */
-        <div className="sp-interactive pointer-events-auto">
-          <FloatingGlassPill
-            uiStyle={uiStyle}
-            isLight={isLight}
-            onClick={cycleRightButton}
-            title="点击显示 SmokePing 监控"
-            className="!w-[34px] !h-auto !py-3.5 !px-0 !rounded-l-2xl !rounded-r-none border-r-0"
-          >
-            <span className="flex flex-col items-center gap-2 leading-none">
-              <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />
-              <span className="text-[11px] font-semibold tracking-wide [writing-mode:vertical-rl]">
-                SmokePing
-              </span>
-              <ChevronIcon dir="left" />
-            </span>
-          </FloatingGlassPill>
-        </div>
+        <div className="sp-interactive pointer-events-auto">{pullTab}</div>
       )}
     </div>
   );
