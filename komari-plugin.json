@@ -13,7 +13,7 @@
   },
   "author": "luodaoyi",
   "url": "https://github.com/luodaoyi/komari-plugin-smokeping",
-  "version": "0.5.22",
+  "version": "0.5.23",
   "komari": ">=1.6.0",
   "entry": "script.js",
   "icon": "assets/icon.svg",
@@ -134,6 +134,21 @@
         },
         "type": "number",
         "default": 30
+      },
+      {
+        "key": "alert_mask_ip",
+        "name": {
+          "zh_CN": "告警通知中对 IP 打码",
+          "zh-CN": "告警通知中对 IP 打码",
+          "en": "Mask IP Addresses in Alerts"
+        },
+        "type": "switch",
+        "default": true,
+        "help": {
+          "zh_CN": "开启后告警通知中的源节点与目标 IP/地址会打码显示（如 1.2.*.*、2406:da18:****:****）；关闭则显示完整 IP。",
+          "zh-CN": "开启后告警通知中的源节点与目标 IP/地址会打码显示（如 1.2.*.*、2406:da18:****:****）；关闭则显示完整 IP。",
+          "en": "Mask source and target IP addresses in alert notifications (on by default). Turn off to include full IPs."
+        }
       },
       {
         "key": "compat_native_ping",

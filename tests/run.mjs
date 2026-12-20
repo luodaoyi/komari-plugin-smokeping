@@ -7,6 +7,7 @@ import { SmokeStore } from "../src/server/storage/store.ts";
 import { renderSmokeSvg } from "../src/server/render/svg.ts";
 import { syncNativeFallbackOnce, toNativePingSpec } from "../src/server/services/native_compat.ts";
 import { resolveEffectiveUiSettings } from "../src/server/services/ui_config.ts";
+import { buildAlertMessage, evaluateAndSendAlert, formatTimeGmt8, maskHostOrUrl } from "../src/server/services/alert_core.ts";
 
 // 1. 统计数学单测：20 包样本 + 丢包 + 21 阶分位数
 {
@@ -194,6 +195,125 @@ import { resolveEffectiveUiSettings } from "../src/server/services/ui_config.ts"
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+
+  // 6. 告警消息内容、IP 打码/不打码、GMT+8 时间与恢复通知单测
+  {
+    assert.equal(maskHostOrUrl("123.45.67.89", true), "123.45.*.*");
+    assert.equal(maskHostOrUrl("123.45.67.89:443", true), "123.45.*.*:443");
+    assert.equal(maskHostOrUrl("2406:da18:b16:8a00:5e53:95f8:1681:5177", true), "2406:da18:****:****");
+    assert.equal(maskHostOrUrl("[2406:da18::1]:8443", true), "[2406:da18:****:****]:8443");
+    assert.equal(maskHostOrUrl("https://123.45.67.89:8443/ping", true), "https://123.45.*.*:8443/ping");
+    assert.equal(maskHostOrUrl("https://example.com/ping", true), "https://example.com/ping");
+    assert.equal(maskHostOrUrl("example.com", true), "example.com");
+    assert.equal(maskHostOrUrl("123.45.67.89", false), "123.45.67.89");
+    assert.equal(maskHostOrUrl("2406:da18::1", false), "2406:da18::1");
+    assert.equal(formatTimeGmt8(1797600000), "2026-12-18 21:20:00 GMT+8");
+
+    const sampleTarget = {
+      id: "t-sg",
+      name: "AWS 新加坡 IPv6",
+      group: "新加坡线路",
+      target_mode: "manual",
+      target_node_uuid: "",
+      target_ip_version: "ipv6",
+      host: "2406:da18:b16:8a00:5e53:95f8:1681:5177",
+      probe_type: "icmp6",
+      port: 0,
+      step_sec: 60,
+      pings: 20,
+      ping_interval_ms: 1000,
+      timeout_ms: 2000,
+      node_uuids: ["n-src"],
+      enabled: true,
+      created_at: 0,
+      updated_at: 0,
+    };
+    const badBucket = buildBucketFromRtts(1797600000, Array.from({ length: 12 }, (_, i) => 65 + i), 20, 8);
+    const okBucket = buildBucketFromRtts(1797600600, Array.from({ length: 20 }, () => 66), 20, 0);
+
+    const maskedMsg = buildAlertMessage({
+      kind: "loss",
+      target: sampleTarget,
+      nodeName: "Router-QWRT",
+      nodeRegion: "CN",
+      nodeIp: "2409:8a20:1111:2222::1",
+      targetHost: sampleTarget.host,
+      probeType: "icmp6",
+      bucket: badBucket,
+      consecutiveBad: 2,
+      thresholdPct: 25,
+      cooldownMin: 30,
+      maskIp: true,
+    });
+    assert.ok(maskedMsg.includes("2409:8a20:****:****"));
+    assert.ok(maskedMsg.includes("2406:da18:****:****"));
+    assert.ok(!maskedMsg.includes("1681:5177"));
+    assert.ok(!maskedMsg.includes("1111:2222"));
+    assert.ok(maskedMsg.includes("8/20（40.0%）"));
+    assert.ok(maskedMsg.includes("GMT+8"));
+    assert.ok(!/[\[\]<>]/.test(maskedMsg), "alert message should stay free of markdown/html brackets");
+
+    const plainMsg = buildAlertMessage({
+      kind: "loss",
+      target: sampleTarget,
+      nodeName: "Router-QWRT",
+      nodeIp: "2409:8a20:1111:2222::1",
+      targetHost: sampleTarget.host,
+      probeType: "icmp6",
+      bucket: badBucket,
+      consecutiveBad: 2,
+      thresholdPct: 25,
+      cooldownMin: 30,
+      maskIp: false,
+    });
+    assert.ok(plainMsg.includes("2409:8a20:1111:2222::1"));
+    assert.ok(plainMsg.includes("2406:da18:b16:8a00:5e53:95f8:1681:5177"));
+
+    const alertDir = fs.mkdtempSync(path.join(os.tmpdir(), "komari-sp-alert-"));
+    try {
+      const store = new SmokeStore(alertDir);
+      const sent = [];
+      const rpc = { async call(method, params) { sent.push({ method, params }); return null; } };
+      const nodesMap = {
+        "n-src": { uuid: "n-src", name: "Router-QWRT", region: "CN", ipv6: "2409:8a20:1111:2222::1" },
+      };
+      const baseArgs = {
+        target: sampleTarget,
+        nodeUuid: "n-src",
+        config: { alert_loss_pct: 25, alert_cooldown_min: 30, alert_mask_ip: true },
+        store,
+        nodesMap,
+        resolveTarget: (tg) => ({ host: tg.host, probeType: tg.probe_type }),
+        rpc,
+      };
+
+      // 第 1 轮异常不触发
+      assert.equal(await evaluateAndSendAlert({ ...baseArgs, bucket: badBucket, nowSec: 1797600000 }), "none");
+      assert.equal(sent.length, 0);
+      // 第 2 轮连续异常触发告警
+      assert.equal(await evaluateAndSendAlert({ ...baseArgs, bucket: badBucket, nowSec: 1797600060 }), "loss");
+      assert.equal(sent.length, 1);
+      assert.equal(sent[0].method, "admin:sendNotification");
+      assert.equal(sent[0].params.event.event, "SmokePing 丢包告警");
+      assert.ok(!sent[0].params.event.message.includes("1681:5177"));
+      assert.ok(sent[0].params.event.time.endsWith("GMT+8"));
+      // 冷却期内不重复触发
+      assert.equal(await evaluateAndSendAlert({ ...baseArgs, bucket: badBucket, nowSec: 1797600120 }), "none");
+      assert.equal(sent.length, 1);
+      // 恢复后发送恢复通知
+      assert.equal(await evaluateAndSendAlert({ ...baseArgs, bucket: okBucket, nowSec: 1797600600 }), "recovery");
+      assert.equal(sent.length, 2);
+      assert.equal(sent[1].params.event.event, "SmokePing 丢包恢复");
+      assert.equal(sent[1].params.event.emoji, "✅");
+      assert.ok(sent[1].params.event.message.includes("0/20（0.0%）"));
+      // 再次正常不重复发恢复
+      assert.equal(await evaluateAndSendAlert({ ...baseArgs, bucket: okBucket, nowSec: 1797600660 }), "none");
+      assert.equal(sent.length, 2);
+    } finally {
+      fs.rmSync(alertDir, { recursive: true, force: true });
+    }
+  }
+
   console.log("ALL_SMOKEPING_PLUGIN_TESTS_PASSED");
 })().catch((err) => {
   console.error(err);

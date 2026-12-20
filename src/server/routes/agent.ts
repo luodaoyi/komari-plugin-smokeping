@@ -73,7 +73,7 @@ export function registerAgentRoutes(): void {
       );
       s.ingestBucket(target.id, clientUuid, bucket, true);
       accepted.push(target.id);
-      await maybeSendAlert(target, clientUuid, bucket.loss_pct);
+      await maybeSendAlert(target, clientUuid, bucket);
     }
 
     jsonResponse(res, { ok: true, client_uuid: clientUuid, accepted });
