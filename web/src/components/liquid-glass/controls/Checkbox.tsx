@@ -32,10 +32,10 @@ export type CheckboxProps = {
 const boxSizes = { sm: 18, md: 22, lg: 28 }
 // A 100-unit glass cap over a recessed box.
 const BOX = 100
-const MARGIN = { x: 40, top: 40, bottom: 120 }
-// The cap overhangs the box and bends it at rest too, so the glass always reads as glass.
-const CAP = 1.2
-const REST_BEND = 0.55
+const MARGIN = { x: 24, top: 24, bottom: 44 }
+// Keep the resting cap crisp and free of double-border haloing on unchecked boxes.
+const CAP = 1.02
+const REST_BEND = 0.14
 
 /** Shared by Checkbox and RadioGroup: a glass cap over a recessed box whose mark draws beneath it. */
 export function useGlassCap({

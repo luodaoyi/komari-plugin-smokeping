@@ -30,12 +30,26 @@ export type SwitchProps = {
   knobBounce?: number
 }
 
-// Design units: a 60-unit-tall track with a 51-unit frosted knob (iOS proportions).
-const TRACK = { w: 137, h: 60 }
-const KNOB = { w: 81, h: 51 }
+// Design units: balanced Liquid Glass switch proportions with a translucent resting bead.
+const TRACK = { w: 128, h: 60 }
+const KNOB = { w: 68, h: 48 }
 const PAD = (TRACK.h - KNOB.h) / 2
-const MARGIN = { x: 60, top: 50, bottom: 130 }
+const MARGIN = { x: 36, top: 28, bottom: 52 }
 const heights = { sm: 22, md: 28, lg: 36 }
+/** Refined switch optics: crisp rim highlight and subtle refraction even at rest. */
+const switchOptics = {
+  ...sliderOptics,
+  bevelWidth: 38,
+  restRefraction: 12,
+  dispersion: 0.18,
+  rimIntensity: 0.72,
+  topReflection: 0.48,
+  innerShading: 0.08,
+  causticStrength: 0.1,
+  shadowOpacity: 0.16,
+  shadowSoftness: 18,
+  shadowOffset: 8,
+}
 /** A flick: let go while the knob still moves at least `speed` px per ms (over the last `window` ms), and it goes the way it was flicked. */
 const FLICK = { speed: 0.11, window: 80 }
 
@@ -103,8 +117,10 @@ export function Switch({
         fillOpacity: saturate(s.pos.x),
       })
       const k = (KNOB.h * lensScale) / 120
-      const o = { ...scaleOptics(sliderOptics, k), refraction, cornerRadius: 999 }
-      const lens = pressedLens(s.press.x, KNOB, { w: KNOB.w * lensScale, h: KNOB.h * lensScale }, 1, o)
+      const o = { ...scaleOptics(switchOptics, k), refraction, cornerRadius: 999 }
+      // Keep the resting knob bright pearl-white with crisp refractive rim (frostAtRest = 0.62)
+      // so it stays unmistakably readable on blue tracks while reading as Liquid Glass, not flat plastic.
+      const lens = pressedLens(s.press.x, KNOB, { w: KNOB.w * lensScale, h: KNOB.h * lensScale }, 0.62, o)
       return {
         ...lens,
         x: MARGIN.x + PAD + KNOB.w / 2 + s.pos.x * travel,
@@ -112,9 +128,8 @@ export function Switch({
         stretchX: 1,
         stretchY: 1,
         shiftX: 0,
-        // The resting knob stays a white pill in both themes.
         frostCenter: '#ffffff',
-        frostEdge: '#e9ebef',
+        frostEdge: '#eef2f7',
       }
     },
   })

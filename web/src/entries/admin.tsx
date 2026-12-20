@@ -35,8 +35,8 @@ import type {
 import "../styles/page.css";
 
 const STYLE_OPTIONS: Array<{ value: UiStyle; label: string }> = [
-  { value: "liquid-glass", label: "液态玻璃（Liquid Glass · 默认）" },
-  { value: "classic", label: "经典实色（Classic）" },
+  { value: "liquid-glass", label: "液态玻璃（默认）" },
+  { value: "classic", label: "经典实色" },
 ];
 
 const THEME_OPTIONS: Array<{ value: ThemeMode; label: string }> = [
@@ -207,12 +207,19 @@ function AdminSmokePingPage() {
 
   const isGlass = defaultStyle === "liquid-glass";
   const fieldCls = isGlass
-    ? `w-full h-8 px-3 rounded-full border text-xs outline-none backdrop-blur-sm ${
+    ? `w-full h-9 px-3 rounded-xl border text-xs font-medium tabular-nums outline-none transition-all ${
         isLight
-          ? "bg-white/40 border-white/75 text-neutral-900"
-          : "bg-white/[0.08] border-white/15 text-zinc-100"
+          ? "bg-white/58 border-white/85 text-slate-900 placeholder:text-slate-400 shadow-[inset_0_1px_2px_rgba(15,23,42,0.06),0_1px_0_rgba(255,255,255,0.8)] focus:bg-white/88 focus:border-sky-400/70 focus:ring-2 focus:ring-sky-400/25"
+          : "bg-white/[0.07] border-white/[0.15] text-zinc-100 placeholder:text-zinc-500 shadow-[inset_0_1px_2px_rgba(0,0,0,0.3)] focus:bg-white/[0.12] focus:border-sky-400/60 focus:ring-2 focus:ring-sky-400/20"
       }`
-    : "w-full px-2.5 py-1.5 rounded border border-[var(--sp-border)] bg-[var(--sp-bg)] text-[var(--sp-text)] text-xs outline-none";
+    : "w-full h-8 px-2.5 rounded-md border border-[var(--sp-border)] bg-[var(--sp-bg)] text-[var(--sp-text)] text-xs outline-none";
+  const toggleCardCls = isGlass
+    ? `flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl border backdrop-blur-md transition-colors ${
+        isLight
+          ? "bg-white/52 border-white/85 shadow-[0_2px_10px_rgba(15,23,42,0.04),inset_0_1px_0_rgba(255,255,255,0.92)]"
+          : "bg-white/[0.055] border-white/[0.14] shadow-[0_4px_14px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.12)]"
+      }`
+    : "flex items-center justify-between gap-3 px-3 py-2 rounded-lg border border-[var(--sp-border)] bg-[var(--sp-bg)]";
 
   return (
     <div
@@ -253,7 +260,7 @@ function AdminSmokePingPage() {
           </div>
         </SurfaceShell>
 
-        {/* 全局默认界面样式配置卡（含 Liquid Glass Switch + Tabs） */}
+        {/* 全局默认界面样式配置卡（单一清晰分段选择器，避免与开关语义重复） */}
         <SurfaceShell uiStyle={defaultStyle} isLight={isLight} clearBackdrop={false} className="p-4">
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div>
@@ -262,24 +269,15 @@ function AdminSmokePingPage() {
                 所有访客未手动覆盖时均采用此默认样式；访客也可在页面随时选择覆盖。
               </div>
             </div>
-            <div className="flex items-center gap-4 flex-wrap">
-              <AdaptiveSwitch
-                uiStyle={defaultStyle}
-                isLight={isLight}
-                checked={defaultStyle === "liquid-glass"}
-                label="启用 Liquid Glass 液态玻璃"
-                onChange={(on) => handleSaveUiStyle(on ? "liquid-glass" : "classic")}
-              />
-              <RangeSelector
-                uiStyle={defaultStyle}
-                value={defaultStyle}
-                onChange={handleSaveUiStyle}
-                options={STYLE_OPTIONS}
-                ariaLabel="前端默认样式"
-              />
-            </div>
+            <RangeSelector
+              uiStyle={defaultStyle}
+              value={defaultStyle}
+              onChange={handleSaveUiStyle}
+              options={STYLE_OPTIONS}
+              ariaLabel="前端默认样式"
+            />
           </div>
-          {status && <div className="text-xs text-blue-400 mt-2">{status}</div>}
+          {status && <div className="text-xs text-sky-500 mt-2">{status}</div>}
         </SurfaceShell>
 
         {/* 全局运行参数与告警设置（从原生窄弹窗迁入） */}
@@ -297,8 +295,8 @@ function AdminSmokePingPage() {
               </ControlButton>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-white/40 dark:border-white/[0.12]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
+              <div className={toggleCardCls}>
                 <div>
                   <div className="font-medium">公开访问烟雾图</div>
                   <div className="text-[11px] text-[var(--sp-muted)] mt-0.5">访客免登录浏览</div>
@@ -312,7 +310,7 @@ function AdminSmokePingPage() {
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-white/40 dark:border-white/[0.12]">
+              <div className={toggleCardCls}>
                 <div>
                   <div className="font-medium">主站注入悬浮抽屉</div>
                   <div className="text-[11px] text-[var(--sp-muted)] mt-0.5">关闭隐藏侧边拉手</div>
@@ -326,7 +324,7 @@ function AdminSmokePingPage() {
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-white/40 dark:border-white/[0.12]">
+              <div className={toggleCardCls}>
                 <div>
                   <div className="font-medium">兼容原版 Agent</div>
                   <div className="text-[11px] text-[var(--sp-muted)] mt-0.5">降级采集原生 Ping</div>
@@ -340,7 +338,7 @@ function AdminSmokePingPage() {
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-white/40 dark:border-white/[0.12]">
+              <div className={toggleCardCls}>
                 <div>
                   <div className="font-medium">告警通知 IP 打码</div>
                   <div className="text-[11px] text-[var(--sp-muted)] mt-0.5">隐藏源/目标完整 IP</div>

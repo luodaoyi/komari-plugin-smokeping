@@ -11,9 +11,20 @@ body {
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", Roboto, sans-serif;
 }
 
+/* 隐藏粗糙的浏览器原生数字输入框微调箭头 */
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 .sp-page-root {
   min-height: 100vh;
-  --sp-bg: #090a0d;
+  --sp-bg: #080b12;
   --sp-panel: #111318;
   --sp-panel2: #181b22;
   --sp-chart: #0b0d11;
@@ -30,23 +41,38 @@ body {
 }
 
 .sp-page-root.sp-light {
-  --sp-bg: #f4f4f5;
+  --sp-bg: #eaf1fb;
   --sp-panel: #ffffff;
   --sp-panel2: #f4f4f5;
   --sp-chart: #ffffff;
   --sp-border: #d4d4d8;
   --sp-border-soft: #e4e4e7;
-  --sp-text: #09090b;
-  --sp-muted: #52525b;
-  --sp-subtle: #71717a;
-  --sp-grid: rgba(113, 113, 122, 0.24);
+  --sp-text: #0f172a;
+  --sp-muted: #475569;
+  --sp-subtle: #64748b;
+  --sp-grid: rgba(71, 85, 105, 0.2);
   --sp-smoke: 15, 23, 42;
-  --sp-accent: #18181b;
+  --sp-accent: #0a84ff;
 }
 
+/* 暗色液态玻璃环境光：深海靛蓝 + 紫罗兰 + 翡翠微光（延伸至中部让所有卡片均透出层次） */
 .sp-page-root.sp-glass-bg {
-  background: radial-gradient(900px 520px at 8% -6%, rgba(56, 189, 248, 0.24), transparent 58%),
-    radial-gradient(840px 520px at 92% 4%, rgba(168, 85, 247, 0.2), transparent 56%),
-    radial-gradient(760px 480px at 45% 96%, rgba(34, 197, 94, 0.14), transparent 60%),
+  background:
+    radial-gradient(960px 620px at 10% 4%, rgba(56, 189, 248, 0.28), transparent 62%),
+    radial-gradient(920px 640px at 88% 18%, rgba(168, 85, 247, 0.26), transparent 60%),
+    radial-gradient(880px 600px at 42% 48%, rgba(59, 130, 246, 0.22), transparent 62%),
+    radial-gradient(840px 580px at 78% 72%, rgba(16, 185, 129, 0.2), transparent 62%),
+    radial-gradient(760px 540px at 18% 88%, rgba(139, 92, 246, 0.2), transparent 62%),
     var(--sp-bg);
+}
+
+/* 亮色液态玻璃环境光：冰川天蓝 + 柔和薰衣草 + 晨雾青绿（铺满中段，消除白叠白） */
+.sp-page-root.sp-light.sp-glass-bg {
+  background:
+    radial-gradient(980px 640px at 6% -2%, rgba(56, 189, 248, 0.36), transparent 60%),
+    radial-gradient(920px 620px at 94% 8%, rgba(167, 139, 250, 0.34), transparent 58%),
+    radial-gradient(920px 620px at 48% 42%, rgba(96, 165, 250, 0.24), transparent 60%),
+    radial-gradient(860px 600px at 18% 68%, rgba(52, 211, 153, 0.24), transparent 60%),
+    radial-gradient(820px 560px at 84% 78%, rgba(244, 114, 182, 0.2), transparent 62%),
+    linear-gradient(135deg, #e4eeff 0%, #efe9ff 50%, #e1f6f0 100%);
 }

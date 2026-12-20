@@ -246,7 +246,7 @@ export function FloatingDrawer({
   }, [isOpen]);
 
   const panelWidth = useMemo(
-    () => (isWide ? "min(1160px, calc(100vw - 40px))" : "min(472px, calc(100vw - 40px))"),
+    () => (isWide ? "min(1160px, calc(100vw - 40px))" : "min(504px, calc(100vw - 40px))"),
     [isWide]
   );
 
@@ -358,7 +358,7 @@ export function FloatingDrawer({
                 {isGlass ? (
                   <GlassPopover from="top" tempo="quick">
                     <GlassPopoverTrigger
-                      className="!h-7 !px-2.5 !text-xs !font-medium !bg-white/38 dark:!bg-white/[0.12] !border-white/75 dark:!border-white/20 [&>span]:!opacity-100"
+                      className="!h-7 !px-3 !text-xs !font-medium !bg-white/62 dark:!bg-white/[0.11] !border-white/80 dark:!border-white/[0.18] [&>span]:!opacity-100"
                       title="选择样式、主题与布局"
                     >
                       <span className="relative z-10">外观 ···</span>
