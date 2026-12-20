@@ -174,16 +174,17 @@ export function drawSmokeCanvas(
     ctx.fillText(`${Math.round(val)}ms`, padL - 6, y + 4);
   }
 
-  for (let xt = 0; xt <= 4; xt++) {
-    const ts = startTs + (spanSec * xt) / 4;
+  const xTicks = plotW >= 820 ? 8 : plotW >= 540 ? 6 : 4;
+  for (let xt = 0; xt <= xTicks; xt++) {
+    const ts = startTs + (spanSec * xt) / xTicks;
     const x = Math.floor(xOf(ts)) + 0.5;
-    if (!colors.subtleGrid || (xt > 0 && xt < 4)) {
+    if (!colors.subtleGrid || (xt > 0 && xt < xTicks)) {
       ctx.beginPath();
       ctx.moveTo(x, padT);
       ctx.lineTo(x, padT + plotH);
       ctx.stroke();
     }
-    ctx.textAlign = xt === 0 ? "left" : xt === 4 ? "right" : "center";
+    ctx.textAlign = xt === 0 ? "left" : xt === xTicks ? "right" : "center";
     ctx.fillText(fmtAxisTime(ts, spanSec), x, H - 6);
   }
   ctx.setLineDash([]);

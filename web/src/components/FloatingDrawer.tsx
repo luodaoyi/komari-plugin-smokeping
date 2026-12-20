@@ -180,7 +180,7 @@ export function FloatingDrawer({
           : "等待上报",
       });
 
-      const shown = allPairs.slice(0, isWide ? 10 : 4);
+      const shown = allPairs.slice(0, 10);
       setPairs(shown);
       if (shown.length === 0) {
         setSeriesMap({});
@@ -202,7 +202,7 @@ export function FloatingDrawer({
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [isWide, range]);
+  }, [range]);
 
   useEffect(() => {
     if (isOpen) loadCharts(false);
@@ -246,7 +246,7 @@ export function FloatingDrawer({
   }, [isOpen]);
 
   const panelWidth = useMemo(
-    () => (isWide ? "min(1060px, calc(100vw - 56px))" : "min(472px, calc(100vw - 56px))"),
+    () => (isWide ? "min(1160px, calc(100vw - 56px))" : "min(472px, calc(100vw - 56px))"),
     [isWide]
   );
 
@@ -283,7 +283,7 @@ export function FloatingDrawer({
         />
       </div>
       <div className="pt-1 border-t border-white/25 dark:border-white/10 flex items-center justify-between gap-2">
-        <span className="text-[11px] font-medium opacity-85">宽屏双列显示</span>
+        <span className="text-[11px] font-medium opacity-85">宽屏大图模式</span>
         <AdaptiveSwitch
           uiStyle={uiStyle}
           isLight={isLight}
@@ -462,7 +462,7 @@ export function FloatingDrawer({
                 </div>
               )}
               {pairs.length > 0 && (
-                <div className={`grid gap-3 items-stretch ${isWide ? "grid-cols-2" : "grid-cols-1"}`}>
+                <div className="grid grid-cols-1 gap-3 items-stretch">
                   {pairs.map((p) => {
                     const key = `${p.target.id}__${p.node.uuid}`;
                     const sr = seriesMap[key];
@@ -480,7 +480,7 @@ export function FloatingDrawer({
                         serverTime={sr?.server_time || Math.floor(Date.now() / 1000)}
                         uiStyle={uiStyle}
                         isLight={isLight}
-                        height={186}
+                        height={isWide ? 236 : 186}
                         activeId={activeCardId}
                         onActivate={setActiveCardId}
                       />
@@ -536,7 +536,7 @@ export function FloatingDrawer({
             uiStyle={uiStyle}
             isLight={isLight}
             onClick={cycleRightButton}
-            title={viewMode === "compact" ? "点击向左展开宽屏模式" : "点击收起隐藏 SmokePing 面板"}
+            title={viewMode === "compact" ? "点击向左展开宽屏大图模式" : "点击收起隐藏 SmokePing 面板"}
             className="!w-[28px] !h-[72px] !px-0 !rounded-l-2xl !rounded-r-none border-r-0"
           >
             <ChevronIcon dir={viewMode === "compact" ? "left" : "right"} />
