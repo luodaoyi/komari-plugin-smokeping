@@ -417,12 +417,12 @@ export function FloatingDrawer({
             {/* 窄屏第二行：单行时间选择器 + 当前状态速览 */}
             {!isWide && (
               <div
-                className={`px-3.5 py-1.5 border-b flex items-center justify-between gap-2 flex-nowrap shrink-0 ${
+                className={`px-4 py-1.5 border-b flex items-center justify-between gap-2 flex-nowrap shrink-0 ${
                   isGlass ? "border-white/40 dark:border-white/[0.12]" : "border-[var(--sp-border)]"
                 }`}
               >
                 <RangeSelector uiStyle={uiStyle} value={range} onChange={setRange} options={DRAWER_RANGES} />
-                <span className="text-[11px] text-[var(--sp-subtle)] font-medium whitespace-nowrap truncate">
+                <span className="text-[11px] text-[var(--sp-subtle)] font-medium whitespace-nowrap shrink-0 pr-0.5">
                   {formatStyleLabel(stylePref, serverDefaultStyle)} · {formatThemeLabel(themeMode, isLight)}
                 </span>
               </div>

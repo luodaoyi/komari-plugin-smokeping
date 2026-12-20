@@ -297,11 +297,11 @@ function AdminSmokePingPage() {
               </ControlButton>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-white/40 dark:border-white/[0.12]">
                 <div>
-                  <div className="font-medium">允许公开访问烟雾图与查询接口</div>
-                  <div className="text-[11px] text-[var(--sp-muted)] mt-0.5">访客免登录浏览悬浮窗与公开页</div>
+                  <div className="font-medium">公开访问烟雾图</div>
+                  <div className="text-[11px] text-[var(--sp-muted)] mt-0.5">访客免登录浏览</div>
                 </div>
                 <AdaptiveSwitch
                   uiStyle={defaultStyle}
@@ -314,8 +314,8 @@ function AdminSmokePingPage() {
 
               <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-white/40 dark:border-white/[0.12]">
                 <div>
-                  <div className="font-medium">在主站前端注入右侧悬浮抽屉</div>
-                  <div className="text-[11px] text-[var(--sp-muted)] mt-0.5">关闭后隐藏主站侧边拉手</div>
+                  <div className="font-medium">主站注入悬浮抽屉</div>
+                  <div className="text-[11px] text-[var(--sp-muted)] mt-0.5">关闭隐藏侧边拉手</div>
                 </div>
                 <AdaptiveSwitch
                   uiStyle={defaultStyle}
@@ -328,8 +328,8 @@ function AdminSmokePingPage() {
 
               <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-white/40 dark:border-white/[0.12]">
                 <div>
-                  <div className="font-medium">兼容原版 Agent 自动降级采集</div>
-                  <div className="text-[11px] text-[var(--sp-muted)] mt-0.5">未升级探针时使用原生 Ping 记录</div>
+                  <div className="font-medium">兼容原版 Agent</div>
+                  <div className="text-[11px] text-[var(--sp-muted)] mt-0.5">降级采集原生 Ping</div>
                 </div>
                 <AdaptiveSwitch
                   uiStyle={defaultStyle}
@@ -342,8 +342,8 @@ function AdminSmokePingPage() {
 
               <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-white/40 dark:border-white/[0.12]">
                 <div>
-                  <div className="font-medium">告警通知中对 IP 打码</div>
-                  <div className="text-[11px] text-[var(--sp-muted)] mt-0.5">开启后隐藏源节点与目标完整 IP</div>
+                  <div className="font-medium">告警通知 IP 打码</div>
+                  <div className="text-[11px] text-[var(--sp-muted)] mt-0.5">隐藏源/目标完整 IP</div>
                 </div>
                 <AdaptiveSwitch
                   uiStyle={defaultStyle}
@@ -353,7 +353,9 @@ function AdminSmokePingPage() {
                   onChange={setCfgAlertMaskIp}
                 />
               </div>
+            </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs items-end">
               <div>
                 <label className="block text-[var(--sp-muted)] mb-1">默认探测周期（秒）</label>
                 <input
@@ -508,7 +510,7 @@ function AdminSmokePingPage() {
                 <input value={group} onChange={(e) => setGroup(e.target.value)} className={fieldCls} />
               </div>
               <div>
-                <label className="block text-[var(--sp-muted)] mb-1">步长（秒）</label>
+                <label className="block text-[var(--sp-muted)] mb-1">探测周期（秒）</label>
                 <input
                   type="number"
                   value={stepSec}

@@ -359,7 +359,9 @@ export function AdaptiveSwitch({
   if (uiStyle === "liquid-glass") {
     return (
       <div
-        className={`inline-flex rounded-full ring-1 ring-black/15 dark:ring-white/25 p-[1px] ${
+        className={`inline-flex items-center rounded-full ring-1 ring-black/15 dark:ring-white/25 ${
+          label ? "px-2.5 py-1" : "p-[1px]"
+        } ${
           checked ? "" : isLight ? "bg-black/[0.12]" : "bg-white/[0.12]"
         }`}
       >
