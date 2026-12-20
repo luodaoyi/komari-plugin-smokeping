@@ -7,7 +7,7 @@ import { SmokeStore } from "../src/server/storage/store.ts";
 import { renderSmokeSvg } from "../src/server/render/svg.ts";
 import { syncNativeFallbackOnce, toNativePingSpec } from "../src/server/services/native_compat.ts";
 import { resolveEffectiveUiSettings } from "../src/server/services/ui_config.ts";
-import { buildAlertMessage, evaluateAndSendAlert, formatTimeGmt8, maskHostOrUrl } from "../src/server/services/alert_core.ts";
+import { buildAlertMessage, evaluateAndSendAlert, formatRfc3339Gmt8, formatTimeGmt8, maskHostOrUrl } from "../src/server/services/alert_core.ts";
 
 // 1. 统计数学单测：20 包样本 + 丢包 + 21 阶分位数
 {
@@ -208,6 +208,7 @@ import { buildAlertMessage, evaluateAndSendAlert, formatTimeGmt8, maskHostOrUrl 
     assert.equal(maskHostOrUrl("123.45.67.89", false), "123.45.67.89");
     assert.equal(maskHostOrUrl("2406:da18::1", false), "2406:da18::1");
     assert.equal(formatTimeGmt8(1797600000), "2026-12-18 21:20:00 GMT+8");
+    assert.equal(formatRfc3339Gmt8(1797600000), "2026-12-18T21:20:00+08:00");
 
     const sampleTarget = {
       id: "t-sg",
@@ -296,7 +297,8 @@ import { buildAlertMessage, evaluateAndSendAlert, formatTimeGmt8, maskHostOrUrl 
       assert.equal(sent[0].method, "admin:sendNotification");
       assert.equal(sent[0].params.event.event, "SmokePing 丢包告警");
       assert.ok(!sent[0].params.event.message.includes("1681:5177"));
-      assert.ok(sent[0].params.event.time.endsWith("GMT+8"));
+      assert.ok(sent[0].params.event.time.endsWith("+08:00"));
+      assert.ok(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$/.test(sent[0].params.event.time));
       // 冷却期内不重复触发
       assert.equal(await evaluateAndSendAlert({ ...baseArgs, bucket: badBucket, nowSec: 1797600120 }), "none");
       assert.equal(sent.length, 1);

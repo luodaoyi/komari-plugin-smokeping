@@ -79,6 +79,16 @@ export function formatTimeGmt8(tsSec: number): string {
   );
 }
 
+export function formatRfc3339Gmt8(tsSec: number): string {
+  const safeMs = (Number.isFinite(tsSec) && tsSec > 0 ? Math.floor(tsSec) : Math.floor(Date.now() / 1000)) * 1000;
+  const shifted = new Date(safeMs + 8 * 3600 * 1000);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return (
+    `${shifted.getUTCFullYear()}-${pad(shifted.getUTCMonth() + 1)}-${pad(shifted.getUTCDate())}T` +
+    `${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}:${pad(shifted.getUTCSeconds())}+08:00`
+  );
+}
+
 function formatLatencySummary(bucket: SmokeBucket): string {
   if (bucket.median === null && bucket.avg === null) {
     return "全部超时无响应";
@@ -220,7 +230,8 @@ export async function evaluateAndSendAlert(params: {
         event: kind === "loss" ? "SmokePing 丢包告警" : "SmokePing 丢包恢复",
         message,
         emoji: kind === "loss" ? "🚨" : "✅",
-        time: formatTimeGmt8(bucket.ts),
+        // Komari's Go RPC strictly parses event.time as RFC3339.
+        time: formatRfc3339Gmt8(bucket.ts),
         clients: [{ uuid: nodeUuid }],
       },
     });

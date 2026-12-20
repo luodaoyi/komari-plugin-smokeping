@@ -5,7 +5,7 @@ import type { SmokeBucket } from "../utils/stats";
 import { evaluateAndSendAlert } from "./alert_core";
 import { resolveTargetForProbe } from "./targets";
 
-export { buildAlertMessage, formatTimeGmt8, maskHostOrUrl, maskIpLiteral } from "./alert_core";
+export { buildAlertMessage, formatRfc3339Gmt8, formatTimeGmt8, maskHostOrUrl, maskIpLiteral } from "./alert_core";
 
 export async function maybeSendAlert(
   target: SmokeTarget,
