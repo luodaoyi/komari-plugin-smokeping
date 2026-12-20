@@ -32,6 +32,7 @@ export function SurfaceShell({
   isLight,
   live = false,
   clearBackdrop = true,
+  flushRight = false,
   className = "",
   style,
   children,
@@ -40,14 +41,16 @@ export function SurfaceShell({
   isLight: boolean;
   live?: boolean;
   clearBackdrop?: boolean;
+  flushRight?: boolean;
   className?: string;
   style?: React.CSSProperties;
   children: React.ReactNode;
 }) {
   if (uiStyle === "liquid-glass") {
+    const glassRadius = flushRight ? "rounded-l-2xl rounded-r-none" : "rounded-2xl";
     return (
       <div
-        className={`relative rounded-2xl overflow-hidden ${className}`}
+        className={`relative ${glassRadius} overflow-hidden ${className}`}
         style={style}
       >
         <GlassCard
@@ -69,7 +72,7 @@ export function SurfaceShell({
             mirror: 0,
             saturation: 1.75,
           }}
-          className={`pointer-events-none !absolute inset-0 rounded-2xl will-change-transform [transform:translateZ(0)] ${
+          className={`pointer-events-none !absolute inset-0 ${glassRadius} will-change-transform [transform:translateZ(0)] ${
             clearBackdrop
               ? ""
               : isLight
@@ -85,7 +88,9 @@ export function SurfaceShell({
   }
   return (
     <div
-      className={`rounded-md border border-[var(--sp-border)] bg-[var(--sp-bg)] shadow-[0_8px_24px_rgba(0,0,0,0.22)] overflow-hidden ${className}`}
+      className={`${
+        flushRight ? "rounded-l-md rounded-r-none border-r-0" : "rounded-md"
+      } border border-[var(--sp-border)] bg-[var(--sp-bg)] shadow-[0_8px_24px_rgba(0,0,0,0.22)] overflow-hidden ${className}`}
       style={style}
     >
       {children}

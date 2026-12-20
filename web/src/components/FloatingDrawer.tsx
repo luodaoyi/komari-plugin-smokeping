@@ -246,7 +246,7 @@ export function FloatingDrawer({
   }, [isOpen]);
 
   const panelWidth = useMemo(
-    () => (isWide ? "min(1160px, calc(100vw - 56px))" : "min(472px, calc(100vw - 56px))"),
+    () => (isWide ? "min(1160px, calc(100vw - 36px))" : "min(472px, calc(100vw - 36px))"),
     [isWide]
   );
 
@@ -296,21 +296,33 @@ export function FloatingDrawer({
 
   return (
     <div className="fixed inset-y-0 right-0 z-[99990] flex items-center justify-end pointer-events-none">
-      {isOpen && (
-        <div
-          ref={panelRef}
-          className="sp-interactive pointer-events-auto relative flex flex-col mr-[34px]"
-          style={{
-            width: panelWidth,
-            maxHeight: "calc(100vh - 40px)",
-          }}
-        >
-          <SurfaceShell
+      {isOpen ? (
+        <div className="sp-interactive pointer-events-auto flex items-center">
+          {/* 展开后手柄跟随面板左侧拉动：显示 -> 展开 -> 收起隐藏 */}
+          <FloatingGlassPill
             uiStyle={uiStyle}
             isLight={isLight}
-            live={false}
-            className="flex flex-col w-full max-h-[calc(100vh-40px)]"
+            onClick={cycleRightButton}
+            title={viewMode === "compact" ? "点击向左展开宽屏大图模式" : "点击收起隐藏 SmokePing 面板"}
+            className="!w-[28px] !h-[72px] !px-0 !rounded-l-2xl !rounded-r-none border-r-0 shrink-0"
           >
+            <ChevronIcon dir={viewMode === "compact" ? "left" : "right"} />
+          </FloatingGlassPill>
+          <div
+            ref={panelRef}
+            className="relative flex flex-col"
+            style={{
+              width: panelWidth,
+              maxHeight: "calc(100vh - 40px)",
+            }}
+          >
+            <SurfaceShell
+              uiStyle={uiStyle}
+              isLight={isLight}
+              live={false}
+              flushRight
+              className="flex flex-col w-full max-h-[calc(100vh-40px)]"
+            >
             {/* 第一行：标题 + 折叠可选样式/主题菜单 + 刷新 + 收起（永远单行不折行） */}
             <div
               className={`px-3.5 py-2 border-b flex items-center justify-between gap-2 flex-nowrap shrink-0 ${
@@ -509,13 +521,12 @@ export function FloatingDrawer({
                 完整图表 ↗
               </ControlLink>
             </div>
-          </SurfaceShell>
+            </SurfaceShell>
+          </div>
         </div>
-      )}
-
-      {/* 右侧唯一按钮：垂直居中贴右，依次切换 隐藏 -> 显示 -> 展开 -> 隐藏 */}
-      <div className="sp-interactive pointer-events-auto fixed right-0 top-1/2 -translate-y-1/2 z-[99991]">
-        {viewMode === "closed" ? (
+      ) : (
+        /* 收起状态：最右侧入口按钮，点击从右侧拉出面板 */
+        <div className="sp-interactive pointer-events-auto">
           <FloatingGlassPill
             uiStyle={uiStyle}
             isLight={isLight}
@@ -531,18 +542,8 @@ export function FloatingDrawer({
               <ChevronIcon dir="left" />
             </span>
           </FloatingGlassPill>
-        ) : (
-          <FloatingGlassPill
-            uiStyle={uiStyle}
-            isLight={isLight}
-            onClick={cycleRightButton}
-            title={viewMode === "compact" ? "点击向左展开宽屏大图模式" : "点击收起隐藏 SmokePing 面板"}
-            className="!w-[28px] !h-[72px] !px-0 !rounded-l-2xl !rounded-r-none border-r-0"
-          >
-            <ChevronIcon dir={viewMode === "compact" ? "left" : "right"} />
-          </FloatingGlassPill>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
