@@ -13,7 +13,7 @@
   },
   "author": "luodaoyi",
   "url": "https://github.com/luodaoyi/komari-plugin-smokeping",
-  "version": "0.5.24",
+  "version": "0.5.25",
   "komari": ">=1.6.0",
   "entry": "script.js",
   "icon": "assets/icon.svg",
@@ -52,144 +52,12 @@
     "type": "managed",
     "data": [
       {
-        "key": "default_nodes",
+        "type": "textbox",
         "name": {
-          "zh_CN": "默认监控源节点",
-          "zh-CN": "默认监控源节点",
-          "en": "Default Probe Source Nodes"
-        },
-        "type": "nodes",
-        "help": {
-          "zh_CN": "新增靶点且未单独指定节点时默认使用这些监控源；更多靶点与目标地址可在下方弹窗内嵌面板或「靶点管理」页配置。",
-          "zh-CN": "新增靶点且未单独指定节点时默认使用这些监控源；更多靶点与目标地址可在下方弹窗内嵌面板或「靶点管理」页配置。",
-          "en": "Default source nodes for new targets."
+          "zh_CN": "<div data-sp-config-redirect=\"1\" style=\"padding:16px;border-radius:10px;border:1px solid var(--gray-a5,#e4e4e7);background:var(--gray-a2,rgba(127,127,127,0.06));line-height:1.55;\"><div style=\"font-weight:600;font-size:14px;margin-bottom:6px;color:var(--gray-12,inherit);\">SmokePing 设置已迁移至独立管理页</div><div style=\"font-size:12px;color:var(--gray-11,#71717a);margin-bottom:14px;\">基础参数、丢包告警、默认样式与探测靶点均在独立管理页统一配置，弹窗内不再展示拥挤的原生表单。</div><div style=\"display:flex;flex-wrap:wrap;gap:8px;align-items:center;\"><a href=\"/api/admin/plugin/smokeping/admin.html\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 14px;border-radius:8px;background:var(--accent-9,#6d28d9);color:#fff;font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap;\">打开 SmokePing 配置页 ↗</a><a href=\"/api/plugin/smokeping/public.html\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--gray-a6,#d4d4d8);background:var(--gray-a3,rgba(127,127,127,0.1));color:var(--gray-12,inherit);font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap;\">查看烟雾图 ↗</a></div></div>",
+          "zh-CN": "<div data-sp-config-redirect=\"1\" style=\"padding:16px;border-radius:10px;border:1px solid var(--gray-a5,#e4e4e7);background:var(--gray-a2,rgba(127,127,127,0.06));line-height:1.55;\"><div style=\"font-weight:600;font-size:14px;margin-bottom:6px;color:var(--gray-12,inherit);\">SmokePing 设置已迁移至独立管理页</div><div style=\"font-size:12px;color:var(--gray-11,#71717a);margin-bottom:14px;\">基础参数、丢包告警、默认样式与探测靶点均在独立管理页统一配置，弹窗内不再展示拥挤的原生表单。</div><div style=\"display:flex;flex-wrap:wrap;gap:8px;align-items:center;\"><a href=\"/api/admin/plugin/smokeping/admin.html\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 14px;border-radius:8px;background:var(--accent-9,#6d28d9);color:#fff;font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap;\">打开 SmokePing 配置页 ↗</a><a href=\"/api/plugin/smokeping/public.html\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--gray-a6,#d4d4d8);background:var(--gray-a3,rgba(127,127,127,0.1));color:var(--gray-12,inherit);font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap;\">查看烟雾图 ↗</a></div></div>",
+          "en": "<div data-sp-config-redirect=\"1\" style=\"padding:16px;border-radius:10px;border:1px solid var(--gray-a5,#e4e4e7);background:var(--gray-a2,rgba(127,127,127,0.06));line-height:1.55;\"><div style=\"font-weight:600;font-size:14px;margin-bottom:6px;color:var(--gray-12,inherit);\">SmokePing Settings Have Moved</div><div style=\"font-size:12px;color:var(--gray-11,#71717a);margin-bottom:14px;\">All parameters, alerts, appearance defaults, and targets are managed on the dedicated SmokePing Admin page instead of this compact modal.</div><div style=\"display:flex;flex-wrap:wrap;gap:8px;align-items:center;\"><a href=\"/api/admin/plugin/smokeping/admin.html\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 14px;border-radius:8px;background:var(--accent-9,#6d28d9);color:#fff;font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap;\">Open SmokePing Admin ↗</a><a href=\"/api/plugin/smokeping/public.html\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--gray-a6,#d4d4d8);background:var(--gray-a3,rgba(127,127,127,0.1));color:var(--gray-12,inherit);font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap;\">View Graphs ↗</a></div></div>"
         }
-      },
-      {
-        "key": "public_visible",
-        "name": {
-          "zh_CN": "允许公开访问烟雾图与查询接口",
-          "zh-CN": "允许公开访问烟雾图与查询接口",
-          "en": "Public Graph Access"
-        },
-        "type": "switch",
-        "default": true,
-        "help": {
-          "zh_CN": "开启后访客无需登录即可浏览前端悬浮 GUI 与 SmokePing 烟雾图页面。",
-          "zh-CN": "开启后访客无需登录即可浏览前端悬浮 GUI 与 SmokePing 烟雾图页面。",
-          "en": "Allow unauthenticated visitors to view SmokePing graphs."
-        }
-      },
-      {
-        "key": "default_step_sec",
-        "name": {
-          "zh_CN": "默认探测周期（秒）",
-          "zh-CN": "默认探测周期（秒）",
-          "en": "Default Probe Step (seconds)"
-        },
-        "type": "number",
-        "default": 60,
-        "help": {
-          "zh_CN": "推荐 60（1 分钟精度）或 300（原版 SmokePing 5 分钟步长）。",
-          "zh-CN": "推荐 60（1 分钟精度）或 300（原版 SmokePing 5 分钟步长）。",
-          "en": "Recommended 60 (1-minute resolution) or 300 (classic SmokePing 5m step)."
-        }
-      },
-      {
-        "key": "default_pings",
-        "name": {
-          "zh_CN": "每轮连发探测包数",
-          "zh-CN": "每轮连发探测包数",
-          "en": "Default Burst Pings"
-        },
-        "type": "number",
-        "default": 20,
-        "help": {
-          "zh_CN": "原版 SmokePing 标准为每轮连发 20 个包。",
-          "zh-CN": "原版 SmokePing 标准为每轮连发 20 个包。",
-          "en": "Standard SmokePing burst count is 20 pings per round."
-        }
-      },
-      {
-        "key": "alert_loss_pct",
-        "name": {
-          "zh_CN": "连续丢包告警阈值（%）",
-          "zh-CN": "连续丢包告警阈值（%）",
-          "en": "Packet Loss Alert Threshold (%)"
-        },
-        "type": "number",
-        "default": 25,
-        "help": {
-          "zh_CN": "连续两轮丢包率均达到或超过此阈值时通过 Komari 通知推送告警；设为 0 关闭告警。",
-          "zh-CN": "连续两轮丢包率均达到或超过此阈值时通过 Komari 通知推送告警；设为 0 关闭告警。",
-          "en": "Trigger Komari notification after 2 consecutive rounds at or above this loss %. 0 disables."
-        }
-      },
-      {
-        "key": "alert_cooldown_min",
-        "name": {
-          "zh_CN": "同一目标告警冷却（分钟）",
-          "zh-CN": "同一目标告警冷却（分钟）",
-          "en": "Alert Cooldown (minutes)"
-        },
-        "type": "number",
-        "default": 30
-      },
-      {
-        "key": "alert_mask_ip",
-        "name": {
-          "zh_CN": "告警通知中对 IP 打码",
-          "zh-CN": "告警通知中对 IP 打码",
-          "en": "Mask IP Addresses in Alerts"
-        },
-        "type": "switch",
-        "default": true,
-        "help": {
-          "zh_CN": "开启后告警通知中的源节点与目标 IP/地址会打码显示（如 1.2.*.*、2406:da18:****:****）；关闭则显示完整 IP。",
-          "zh-CN": "开启后告警通知中的源节点与目标 IP/地址会打码显示（如 1.2.*.*、2406:da18:****:****）；关闭则显示完整 IP。",
-          "en": "Mask source and target IP addresses in alert notifications (on by default). Turn off to include full IPs."
-        }
-      },
-      {
-        "key": "compat_native_ping",
-        "name": {
-          "zh_CN": "兼容原版 Agent（自动降级采集 Komari 原生延迟记录）",
-          "zh-CN": "兼容原版 Agent（自动降级采集 Komari 原生延迟记录）",
-          "en": "Compat Native Agent Fallback"
-        },
-        "type": "switch",
-        "default": true,
-        "help": {
-          "zh_CN": "开启后，未升级突发探针的原版 Go / Zig Agent 会自动通过 Komari 原生 Ping 任务采集并出图；升级到 20 连发探针后自动优先使用高精度烟雾分布数据。",
-          "zh-CN": "开启后，未升级突发探针的原版 Go / Zig Agent 会自动通过 Komari 原生 Ping 任务采集并出图；升级到 20 连发探针后自动优先使用高精度烟雾分布数据。",
-          "en": "Automatically collect Komari native ping records for stock agents; 20-ping burst reports take precedence once upgraded."
-        }
-      },
-      {
-        "key": "ui_style",
-        "name": {
-          "zh_CN": "前端弹窗与展示页默认样式",
-          "zh-CN": "前端弹窗与展示页默认样式",
-          "en": "Default Frontend UI Style"
-        },
-        "type": "select",
-        "options": "liquid-glass,classic",
-        "default": "liquid-glass",
-        "help": {
-          "zh_CN": "liquid-glass 为液态玻璃 WebGL2 折射风格，classic 为经典高锐度实色风格；前端访客仍可在界面右上角自行切换。",
-          "zh-CN": "liquid-glass 为液态玻璃 WebGL2 折射风格，classic 为经典高锐度实色风格；前端访客仍可在界面右上角自行切换。",
-          "en": "liquid-glass (WebGL2 refraction) or classic (crisp solid surface). Visitors can also override locally."
-        }
-      },
-      {
-        "key": "inject_nav",
-        "name": {
-          "zh_CN": "在主站前端注入现代化悬浮 GUI 图标",
-          "zh-CN": "在主站前端注入现代化悬浮 GUI 图标",
-          "en": "Inject Modern Floating GUI Widget"
-        },
-        "type": "switch",
-        "default": true
       }
     ]
   }

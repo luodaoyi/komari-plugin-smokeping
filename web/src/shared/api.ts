@@ -1,4 +1,4 @@
-import type { AdminStateResponse, SeriesResponse, SmokeTargetAdmin, SmokeTargetPublic, ThemeMode, UiConfigResponse, UiStyle } from "./types";
+import type { AdminStateResponse, PluginSettings, SeriesResponse, SmokeTargetAdmin, SmokeTargetPublic, ThemeMode, UiConfigResponse, UiStyle } from "./types";
 
 async function reqJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { credentials: "include", ...init });
@@ -51,6 +51,14 @@ export function simulateTargetData(targetId: string, nodeUuid: string, points = 
 
 export function saveAdminUiSettings(payload: { default_ui_style?: UiStyle; default_theme_mode?: ThemeMode }): Promise<{ ok: boolean; ui_settings: AdminStateResponse["ui_settings"] }> {
   return reqJson("/api/plugin/smokeping/admin/ui-settings", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function saveAdminSettings(payload: Partial<PluginSettings>): Promise<{ ok: boolean; config: AdminStateResponse["config"] }> {
+  return reqJson("/api/plugin/smokeping/admin/settings", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),

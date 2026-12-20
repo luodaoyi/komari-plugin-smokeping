@@ -1,6 +1,6 @@
 import { server } from "@komari-monitor/plugin-sdk";
 import type { Client, PluginRequest } from "@komari-monitor/plugin-sdk";
-import { SmokeStore } from "../storage/store";
+import { SmokeStore, mergePluginConfig } from "../storage/store";
 
 declare const require: (name: string) => any;
 
@@ -38,12 +38,23 @@ export function parseJsonBody<T = Record<string, unknown>>(req: PluginRequest): 
   }
 }
 
+export function mergePluginConfigWithStore(
+  legacyConfig: Record<string, unknown>,
+  storedSettings: Record<string, unknown> | null
+): Record<string, unknown> {
+  return mergePluginConfig(legacyConfig, storedSettings);
+}
+
 export async function getPluginConfig(): Promise<Record<string, unknown>> {
+  let legacy: Record<string, unknown> = {};
   try {
-    return await server.getConfig<Record<string, unknown>>();
+    const raw = await server.getConfig<Record<string, unknown>>();
+    if (raw && typeof raw === "object") legacy = raw;
   } catch {
-    return {};
+    // ignore
   }
+  const stored = getStore().getPluginSettingsRaw();
+  return mergePluginConfig(legacy, stored);
 }
 
 export async function isPublicAllowed(req: PluginRequest): Promise<boolean> {

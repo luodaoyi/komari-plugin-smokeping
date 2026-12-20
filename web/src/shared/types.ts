@@ -90,14 +90,28 @@ export interface UiConfigResponse {
   version: string;
   default_ui_style: UiStyle;
   default_theme_mode: ThemeMode;
+  inject_nav?: boolean;
   updated_at: number;
+}
+
+export interface PluginSettings {
+  default_nodes: string[];
+  public_visible: boolean;
+  default_step_sec: number;
+  default_pings: number;
+  alert_loss_pct: number;
+  alert_cooldown_min: number;
+  alert_mask_ip: boolean;
+  compat_native_ping: boolean;
+  inject_nav: boolean;
+  updated_at?: number;
 }
 
 export interface AdminStateResponse {
   ok: boolean;
   targets: SmokeTargetAdmin[];
   nodes: KomariNodeInfo[];
-  config: Record<string, unknown>;
+  config: Partial<PluginSettings> & Record<string, unknown>;
   ui_settings: {
     default_ui_style: UiStyle;
     default_theme_mode: ThemeMode;

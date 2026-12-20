@@ -71,14 +71,9 @@ definePlugin({
       `<link rel="stylesheet" href="/api/plugin/smokeping/assets/widget.css?v=${PLUGIN_VERSION}" />\n` +
       `<script src="/api/plugin/smokeping/assets/widget.js?v=${PLUGIN_VERSION}" defer></script>`;
 
-    try {
-      const cfg = await getPluginConfig();
-      if (cfg.inject_nav !== false) {
-        server.injectHTML("", injectSnippet);
-      }
-    } catch {
-      server.injectHTML("", injectSnippet);
-    }
+    // 始终注入脚本以便在后台「配置」弹窗中渲染独立管理页跳转入口；
+    // 主站右侧悬浮抽屉是否展示由 widget 运行时根据 /ui-config 的 inject_nav 即时控制。
+    server.injectHTML("", injectSnippet);
   },
 
   unload() {

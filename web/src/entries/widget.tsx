@@ -31,6 +31,7 @@ function checkPageKind(): PageKind {
 
 function SmokePingWidgetApp() {
   const [serverDefaultStyle, setServerDefaultStyle] = useState<UiStyle>("liquid-glass");
+  const [injectNav, setInjectNav] = useState<boolean | null>(null);
   const [stylePref, setStylePref] = useState<UiStylePref>(() => getStoredStylePref());
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => getStoredThemeMode());
   const [isLight, setIsLight] = useState<boolean>(() => resolveIsLight(getStoredThemeMode()));
@@ -42,8 +43,11 @@ function SmokePingWidgetApp() {
         if (cfg.default_ui_style === "classic" || cfg.default_ui_style === "liquid-glass") {
           setServerDefaultStyle(cfg.default_ui_style);
         }
+        setInjectNav(cfg.inject_nav !== false);
       })
-      .catch(() => {});
+      .catch(() => {
+        setInjectNav(true);
+      });
   }, []);
 
   useEffect(() => {
@@ -104,11 +108,12 @@ function SmokePingWidgetApp() {
   }
 
   const uiStyle = resolveEffectiveStyle(stylePref, serverDefaultStyle);
+  const showFloatingDrawer = pageKind === "public_host" && injectNav === true;
 
   return (
     <>
-      <GlassEngineRoot uiStyle={uiStyle} />
-      {pageKind === "public_host" && (
+      {showFloatingDrawer && <GlassEngineRoot uiStyle={uiStyle} />}
+      {showFloatingDrawer && (
         <FloatingDrawer
           uiStyle={uiStyle}
           stylePref={stylePref}
@@ -125,13 +130,7 @@ function SmokePingWidgetApp() {
           }}
         />
       )}
-      {pageKind === "admin" && (
-        <AdminDialogHelper
-          uiStyle={uiStyle}
-          isLight={isLight}
-          onStyleChanged={(s) => setServerDefaultStyle(s)}
-        />
-      )}
+      {pageKind === "admin" && <AdminDialogHelper isLight={isLight} />}
     </>
   );
 }

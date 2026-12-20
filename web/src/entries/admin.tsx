@@ -13,6 +13,7 @@ import {
 import {
   deleteTarget,
   fetchAdminState,
+  saveAdminSettings,
   saveAdminUiSettings,
   saveTarget,
   simulateTargetData,
@@ -51,6 +52,18 @@ function AdminSmokePingPage() {
   const [targets, setTargets] = useState<SmokeTargetAdmin[]>([]);
   const [nodes, setNodes] = useState<KomariNodeInfo[]>([]);
   const [status, setStatus] = useState("");
+  const [settingsStatus, setSettingsStatus] = useState("");
+
+  // 全局运行参数（从原 Komari 插件弹窗迁入）
+  const [cfgPublicVisible, setCfgPublicVisible] = useState(true);
+  const [cfgInjectNav, setCfgInjectNav] = useState(true);
+  const [cfgCompatNative, setCfgCompatNative] = useState(true);
+  const [cfgDefaultStepSec, setCfgDefaultStepSec] = useState(60);
+  const [cfgDefaultPings, setCfgDefaultPings] = useState(20);
+  const [cfgAlertLossPct, setCfgAlertLossPct] = useState(25);
+  const [cfgAlertCooldownMin, setCfgAlertCooldownMin] = useState(30);
+  const [cfgAlertMaskIp, setCfgAlertMaskIp] = useState(true);
+  const [cfgDefaultNodes, setCfgDefaultNodes] = useState<string[]>([]);
 
   const [editId, setEditId] = useState<string>("");
   const [targetMode, setTargetMode] = useState<TargetMode>("manual");
@@ -79,6 +92,16 @@ function AdminSmokePingPage() {
       setTargets(st.targets || []);
       setNodes(st.nodes || []);
       setDefaultStyle(st.ui_settings?.default_ui_style || "liquid-glass");
+      const cfg = st.config || {};
+      setCfgPublicVisible(cfg.public_visible !== false);
+      setCfgInjectNav(cfg.inject_nav !== false);
+      setCfgCompatNative(cfg.compat_native_ping !== false);
+      setCfgDefaultStepSec(Number(cfg.default_step_sec ?? 60) || 60);
+      setCfgDefaultPings(Number(cfg.default_pings ?? 20) || 20);
+      setCfgAlertLossPct(cfg.alert_loss_pct !== undefined ? Number(cfg.alert_loss_pct) : 25);
+      setCfgAlertCooldownMin(Number(cfg.alert_cooldown_min ?? 30) || 30);
+      setCfgAlertMaskIp(cfg.alert_mask_ip !== false);
+      setCfgDefaultNodes(Array.isArray(cfg.default_nodes) ? cfg.default_nodes.map(String) : []);
       if (!targetNodeUuid && st.nodes?.length) setTargetNodeUuid(st.nodes[0].uuid);
       if (selectedNodes.length === 0 && st.nodes?.length) {
         setSelectedNodes(st.nodes.map((n) => n.uuid));
@@ -99,6 +122,33 @@ function AdminSmokePingPage() {
       setStatus(`全局默认样式已更新为：${style === "liquid-glass" ? "液态玻璃 (Liquid Glass)" : "经典实色 (Classic)"}`);
     } catch (e: unknown) {
       setStatus(e instanceof Error ? e.message : "保存默认样式失败");
+    }
+  };
+
+  const handleSaveGlobalSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSettingsStatus("保存中...");
+    try {
+      const res = await saveAdminSettings({
+        public_visible: cfgPublicVisible,
+        inject_nav: cfgInjectNav,
+        compat_native_ping: cfgCompatNative,
+        default_step_sec: cfgDefaultStepSec,
+        default_pings: cfgDefaultPings,
+        alert_loss_pct: cfgAlertLossPct,
+        alert_cooldown_min: cfgAlertCooldownMin,
+        alert_mask_ip: cfgAlertMaskIp,
+        default_nodes: cfgDefaultNodes,
+      });
+      const cfg = res.config || {};
+      setCfgDefaultStepSec(Number(cfg.default_step_sec ?? cfgDefaultStepSec));
+      setCfgDefaultPings(Number(cfg.default_pings ?? cfgDefaultPings));
+      setCfgAlertLossPct(cfg.alert_loss_pct !== undefined ? Number(cfg.alert_loss_pct) : cfgAlertLossPct);
+      setCfgAlertCooldownMin(Number(cfg.alert_cooldown_min ?? cfgAlertCooldownMin));
+      setCfgDefaultNodes(Array.isArray(cfg.default_nodes) ? cfg.default_nodes.map(String) : cfgDefaultNodes);
+      setSettingsStatus("全局参数已保存并立即生效");
+    } catch (err: unknown) {
+      setSettingsStatus(err instanceof Error ? err.message : "保存全局参数失败");
     }
   };
 
@@ -230,6 +280,156 @@ function AdminSmokePingPage() {
             </div>
           </div>
           {status && <div className="text-xs text-blue-400 mt-2">{status}</div>}
+        </SurfaceShell>
+
+        {/* 全局运行参数与告警设置（从原生窄弹窗迁入） */}
+        <SurfaceShell uiStyle={defaultStyle} isLight={isLight} clearBackdrop={false} className="p-4">
+          <form onSubmit={handleSaveGlobalSettings} className="space-y-4">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div>
+                <h2 className="text-sm font-semibold m-0">全局参数与告警设置</h2>
+                <div className="text-xs text-[var(--sp-muted)] mt-0.5">
+                  保存后持久化于插件存储目录并立即生效（悬浮抽屉开关刷新主站后同步）。
+                </div>
+              </div>
+              <ControlButton uiStyle={defaultStyle} isLight={isLight} active type="submit">
+                保存全局设置
+              </ControlButton>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-white/40 dark:border-white/[0.12]">
+                <div>
+                  <div className="font-medium">允许公开访问烟雾图与查询接口</div>
+                  <div className="text-[11px] text-[var(--sp-muted)] mt-0.5">访客免登录浏览悬浮窗与公开页</div>
+                </div>
+                <AdaptiveSwitch
+                  uiStyle={defaultStyle}
+                  isLight={isLight}
+                  checked={cfgPublicVisible}
+                  label=""
+                  onChange={setCfgPublicVisible}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-white/40 dark:border-white/[0.12]">
+                <div>
+                  <div className="font-medium">在主站前端注入右侧悬浮抽屉</div>
+                  <div className="text-[11px] text-[var(--sp-muted)] mt-0.5">关闭后隐藏主站侧边拉手</div>
+                </div>
+                <AdaptiveSwitch
+                  uiStyle={defaultStyle}
+                  isLight={isLight}
+                  checked={cfgInjectNav}
+                  label=""
+                  onChange={setCfgInjectNav}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-white/40 dark:border-white/[0.12]">
+                <div>
+                  <div className="font-medium">兼容原版 Agent 自动降级采集</div>
+                  <div className="text-[11px] text-[var(--sp-muted)] mt-0.5">未升级探针时使用原生 Ping 记录</div>
+                </div>
+                <AdaptiveSwitch
+                  uiStyle={defaultStyle}
+                  isLight={isLight}
+                  checked={cfgCompatNative}
+                  label=""
+                  onChange={setCfgCompatNative}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-white/40 dark:border-white/[0.12]">
+                <div>
+                  <div className="font-medium">告警通知中对 IP 打码</div>
+                  <div className="text-[11px] text-[var(--sp-muted)] mt-0.5">开启后隐藏源节点与目标完整 IP</div>
+                </div>
+                <AdaptiveSwitch
+                  uiStyle={defaultStyle}
+                  isLight={isLight}
+                  checked={cfgAlertMaskIp}
+                  label=""
+                  onChange={setCfgAlertMaskIp}
+                />
+              </div>
+
+              <div>
+                <label className="block text-[var(--sp-muted)] mb-1">默认探测周期（秒）</label>
+                <input
+                  type="number"
+                  min={15}
+                  max={3600}
+                  value={cfgDefaultStepSec}
+                  onChange={(e) => setCfgDefaultStepSec(Number(e.target.value) || 60)}
+                  className={fieldCls}
+                />
+              </div>
+
+              <div>
+                <label className="block text-[var(--sp-muted)] mb-1">每轮连发探测包数</label>
+                <input
+                  type="number"
+                  min={3}
+                  max={50}
+                  value={cfgDefaultPings}
+                  onChange={(e) => setCfgDefaultPings(Number(e.target.value) || 20)}
+                  className={fieldCls}
+                />
+              </div>
+
+              <div>
+                <label className="block text-[var(--sp-muted)] mb-1">连续丢包告警阈值（%，0 关闭）</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="any"
+                  value={cfgAlertLossPct}
+                  onChange={(e) => setCfgAlertLossPct(e.target.value === "" ? 0 : Number(e.target.value))}
+                  className={fieldCls}
+                />
+              </div>
+
+              <div>
+                <label className="block text-[var(--sp-muted)] mb-1">同一目标告警冷却（分钟）</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={1440}
+                  value={cfgAlertCooldownMin}
+                  onChange={(e) => setCfgAlertCooldownMin(Number(e.target.value) || 30)}
+                  className={fieldCls}
+                />
+              </div>
+            </div>
+
+            {nodes.length > 0 && (
+              <div>
+                <div className="text-xs text-[var(--sp-muted)] mb-1.5">
+                  默认监控源节点（新增靶点未单独指定时使用，不勾选则默认全部节点）：
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {nodes.map((n) => (
+                    <AdaptiveCheckbox
+                      key={`cfg-${n.uuid}`}
+                      uiStyle={defaultStyle}
+                      isLight={isLight}
+                      checked={cfgDefaultNodes.includes(n.uuid)}
+                      label={`${n.region} ${n.name}`.trim()}
+                      onChange={(checked) =>
+                        setCfgDefaultNodes((prev) =>
+                          checked ? [...prev, n.uuid] : prev.filter((x) => x !== n.uuid)
+                        )
+                      }
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {settingsStatus && <div className="text-xs text-blue-400">{settingsStatus}</div>}
+          </form>
         </SurfaceShell>
 
         {/* 新增/编辑靶点表单 */}

@@ -27,6 +27,94 @@ export interface UiSettings {
   updated_at: number;
 }
 
+export interface PluginSettings {
+  default_nodes: string[];
+  public_visible: boolean;
+  default_step_sec: number;
+  default_pings: number;
+  alert_loss_pct: number;
+  alert_cooldown_min: number;
+  alert_mask_ip: boolean;
+  compat_native_ping: boolean;
+  inject_nav: boolean;
+  updated_at: number;
+}
+
+export const DEFAULT_PLUGIN_SETTINGS: PluginSettings = {
+  default_nodes: [],
+  public_visible: true,
+  default_step_sec: 60,
+  default_pings: 20,
+  alert_loss_pct: 25,
+  alert_cooldown_min: 30,
+  alert_mask_ip: true,
+  compat_native_ping: true,
+  inject_nav: true,
+  updated_at: 0,
+};
+
+function clampInt(raw: unknown, fallback: number, min: number, max: number): number {
+  const n = Math.round(Number(raw));
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function clampNum(raw: unknown, fallback: number, min: number, max: number): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+export function normalizePluginSettings(
+  input: Partial<PluginSettings> | Record<string, unknown>,
+  base: PluginSettings = DEFAULT_PLUGIN_SETTINGS
+): PluginSettings {
+  const raw = (input || {}) as Record<string, unknown>;
+  const nodesRaw = raw.default_nodes;
+  const default_nodes = Array.isArray(nodesRaw)
+    ? Array.from(new Set(nodesRaw.map((x) => String(x || "").trim()).filter(Boolean)))
+    : [...base.default_nodes];
+  return {
+    default_nodes,
+    public_visible: typeof raw.public_visible === "boolean" ? raw.public_visible : base.public_visible,
+    default_step_sec:
+      raw.default_step_sec !== undefined
+        ? clampInt(raw.default_step_sec, base.default_step_sec, 15, 3600)
+        : base.default_step_sec,
+    default_pings:
+      raw.default_pings !== undefined
+        ? clampInt(raw.default_pings, base.default_pings, 3, 50)
+        : base.default_pings,
+    alert_loss_pct:
+      raw.alert_loss_pct !== undefined
+        ? clampNum(raw.alert_loss_pct, base.alert_loss_pct, 0, 100)
+        : base.alert_loss_pct,
+    alert_cooldown_min:
+      raw.alert_cooldown_min !== undefined
+        ? clampInt(raw.alert_cooldown_min, base.alert_cooldown_min, 1, 1440)
+        : base.alert_cooldown_min,
+    alert_mask_ip: typeof raw.alert_mask_ip === "boolean" ? raw.alert_mask_ip : base.alert_mask_ip,
+    compat_native_ping:
+      typeof raw.compat_native_ping === "boolean" ? raw.compat_native_ping : base.compat_native_ping,
+    inject_nav: typeof raw.inject_nav === "boolean" ? raw.inject_nav : base.inject_nav,
+    updated_at: typeof raw.updated_at === "number" ? raw.updated_at : base.updated_at,
+  };
+}
+
+export function mergePluginConfig(
+  legacyConfig: Record<string, unknown> | undefined | null,
+  storedSettings: Partial<PluginSettings> | null | undefined
+): Record<string, unknown> {
+  const legacy = legacyConfig && typeof legacyConfig === "object" ? legacyConfig : {};
+  const fromLegacy = normalizePluginSettings(legacy, DEFAULT_PLUGIN_SETTINGS);
+  const stored = storedSettings && typeof storedSettings === "object" ? storedSettings : {};
+  const merged = normalizePluginSettings(stored, fromLegacy);
+  return {
+    ...legacy,
+    ...merged,
+  };
+}
+
 export interface SmokeTarget {
   id: string;
   name: string;
@@ -115,6 +203,7 @@ export class SmokeStore {
   private readonly targetsFile: string;
   private readonly alertsFile: string;
   private readonly uiSettingsFile: string;
+  private readonly pluginSettingsFile: string;
   private readonly seriesDir: string;
   private readonly cache = new Map<string, SeriesArchive>();
 
@@ -123,10 +212,42 @@ export class SmokeStore {
     this.targetsFile = path.join(this.root, "targets.json");
     this.alertsFile = path.join(this.root, "alerts.json");
     this.uiSettingsFile = path.join(this.root, "ui-settings.json");
+    this.pluginSettingsFile = path.join(this.root, "settings.json");
     this.seriesDir = path.join(this.root, "series");
     if (!fs.existsSync(this.seriesDir)) {
       fs.mkdirSync(this.seriesDir, { recursive: true });
     }
+  }
+
+  getPluginSettingsRaw(): Partial<PluginSettings> | null {
+    try {
+      if (!fs.existsSync(this.pluginSettingsFile)) return null;
+      const raw = fs.readFileSync(this.pluginSettingsFile, "utf8");
+      if (!raw || !raw.trim()) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? (parsed as Partial<PluginSettings>) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  getPluginSettings(fallback: Partial<PluginSettings> | Record<string, unknown> = {}): PluginSettings {
+    const base = normalizePluginSettings(fallback, DEFAULT_PLUGIN_SETTINGS);
+    const saved = this.getPluginSettingsRaw();
+    return saved ? normalizePluginSettings(saved, base) : base;
+  }
+
+  savePluginSettings(
+    input: Partial<PluginSettings>,
+    fallback: Partial<PluginSettings> | Record<string, unknown> = {}
+  ): PluginSettings {
+    const prev = this.getPluginSettings(fallback);
+    const next: PluginSettings = {
+      ...normalizePluginSettings(input, prev),
+      updated_at: Math.floor(Date.now() / 1000),
+    };
+    writeJsonAtomic(this.pluginSettingsFile, next);
+    return next;
   }
 
   getUiSettings(): UiSettings {

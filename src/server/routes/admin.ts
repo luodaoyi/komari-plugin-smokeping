@@ -1,7 +1,7 @@
 import { jsonResponse, server } from "@komari-monitor/plugin-sdk";
 import { resolveTargetForProbe } from "../services/targets";
 import { resolveEffectiveUiSettings } from "../services/ui_config";
-import { SmokeTarget, UiSettings, normalizeThemeMode, normalizeUiStyle } from "../storage/store";
+import { PluginSettings, SmokeTarget, UiSettings, normalizePluginSettings, normalizeThemeMode, normalizeUiStyle } from "../storage/store";
 import { fetchNodesMap, getPluginConfig, getStore, isAdmin, parseJsonBody } from "../utils/http";
 import { buildBucketFromRtts } from "../utils/stats";
 
@@ -48,6 +48,18 @@ export function registerAdminRoutes(onTargetsMutated: () => void): void {
       default_theme_mode: body.default_theme_mode !== undefined ? normalizeThemeMode(body.default_theme_mode) : undefined,
     });
     jsonResponse(res, { ok: true, ui_settings: next });
+  });
+
+  server.route("POST", "/api/plugin/smokeping/admin/settings", async (req, res) => {
+    if (!isAdmin(req)) return jsonResponse(res, { ok: false, error: "admin required" }, 403);
+    const body = parseJsonBody<Partial<PluginSettings>>(req);
+    if (!body || typeof body !== "object") return jsonResponse(res, { ok: false, error: "invalid json" }, 400);
+    const current = await getPluginConfig();
+    const saved = getStore().savePluginSettings(normalizePluginSettings(body, normalizePluginSettings(current)), current);
+    if (saved.compat_native_ping) {
+      onTargetsMutated();
+    }
+    jsonResponse(res, { ok: true, config: { ...current, ...saved } });
   });
 
   server.route("POST", "/api/plugin/smokeping/admin/targets", async (req, res) => {

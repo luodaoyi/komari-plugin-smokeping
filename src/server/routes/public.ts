@@ -30,6 +30,7 @@ export function registerPublicRoutes(): void {
       version: PLUGIN_VERSION,
       default_ui_style: ui.default_ui_style,
       default_theme_mode: ui.default_theme_mode,
+      inject_nav: cfg.inject_nav !== false,
       updated_at: ui.updated_at,
     });
   });

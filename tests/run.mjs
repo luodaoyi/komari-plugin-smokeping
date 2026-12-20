@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { buildBucketFromRtts, computeRangeLegend, mergeBuckets } from "../src/server/utils/stats.ts";
-import { SmokeStore } from "../src/server/storage/store.ts";
+import { SmokeStore, mergePluginConfig } from "../src/server/storage/store.ts";
 import { renderSmokeSvg } from "../src/server/render/svg.ts";
 import { syncNativeFallbackOnce, toNativePingSpec } from "../src/server/services/native_compat.ts";
 import { resolveEffectiveUiSettings } from "../src/server/services/ui_config.ts";
@@ -56,6 +56,46 @@ import { buildAlertMessage, evaluateAndSendAlert, formatRfc3339Gmt8, formatTimeG
     assert.equal(eff2.default_ui_style, "classic");
     store.saveUiSettings({ default_ui_style: "liquid-glass" });
     assert.equal(resolveEffectiveUiSettings(store, { ui_style: "classic" }).default_ui_style, "liquid-glass");
+
+    // 4b. 全局运行参数 settings.json 持久化、边界校验与旧版配置回退合并
+    assert.equal(store.getPluginSettingsRaw(), null);
+    const mergedLegacy = mergePluginConfig(
+      { public_visible: false, alert_loss_pct: 40, default_pings: 15, alert_mask_ip: false, legacy_extra: "keep" },
+      null
+    );
+    assert.equal(mergedLegacy.public_visible, false);
+    assert.equal(mergedLegacy.alert_loss_pct, 40);
+    assert.equal(mergedLegacy.default_pings, 15);
+    assert.equal(mergedLegacy.alert_mask_ip, false);
+    assert.equal(mergedLegacy.inject_nav, true);
+    assert.equal(mergedLegacy.legacy_extra, "keep");
+
+    const savedSettings = store.savePluginSettings({
+      public_visible: true,
+      inject_nav: false,
+      default_step_sec: 1, // clamp to 15
+      default_pings: 999, // clamp to 50
+      alert_loss_pct: 0,
+      alert_cooldown_min: 0, // clamp to 1
+      alert_mask_ip: true,
+      compat_native_ping: false,
+      default_nodes: ["n1", "n1", " ", "n2"],
+    }, mergedLegacy);
+    assert.equal(savedSettings.default_step_sec, 15);
+    assert.equal(savedSettings.default_pings, 50);
+    assert.equal(savedSettings.alert_loss_pct, 0);
+    assert.equal(savedSettings.alert_cooldown_min, 1);
+    assert.deepEqual(savedSettings.default_nodes, ["n1", "n2"]);
+    assert.equal(savedSettings.inject_nav, false);
+
+    const mergedAfter = mergePluginConfig(
+      { public_visible: false, alert_loss_pct: 40, inject_nav: true },
+      store.getPluginSettingsRaw()
+    );
+    assert.equal(mergedAfter.public_visible, true);
+    assert.equal(mergedAfter.alert_loss_pct, 0);
+    assert.equal(mergedAfter.inject_nav, false);
+    assert.equal(mergedAfter.compat_native_ping, false);
 
     const t = store.upsertTarget({
       name: "AWS SG IPv6",
