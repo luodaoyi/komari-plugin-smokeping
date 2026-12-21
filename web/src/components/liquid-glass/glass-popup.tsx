@@ -65,8 +65,8 @@ import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW
 import { GlassStyles, whenSettled, type GlassOptics } from './glass-layer'
 
 const DESIGN_HEIGHT = 120
-/** The control is GlassButton's glass: its tint, no frost, its light and shadow. */
-const TINT = 0.6
+/** The control is GlassButton's glass: airy Apple Capsule frost tint so it matches sibling controls without turning dark buttons black. */
+const TINT = 0.16
 /**
  * The surface wears the glass of everything that opens over the page (a dialog's pane has the same
  * values, glass-dialog.tsx), from the moment it leaves the control. It is tuned over a page of
@@ -1025,7 +1025,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     const s = engine.resolveColor(surfaceColorOf(host.parentElement))
     surface = [s[0], s[1], s[2]]
     let light = 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2] > 0.5
-    tint = light ? [1, 1, 1] : [0, 0, 0]
+    tint = light ? [1, 1, 1] : [0.88, 0.92, 1]
     cover = TINT
     cardCover = light ? CARD.tint : CARD.darkTint
     cardTint = light ? [1, 1, 1] : CARD.dark

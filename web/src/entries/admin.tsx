@@ -215,7 +215,11 @@ function AdminSmokePingPage() {
       }`
     : "w-full h-8 px-2.5 rounded-md border border-[var(--sp-border)] bg-[var(--sp-bg)] text-[var(--sp-text)] text-xs outline-none";
   const toggleCardCls = isGlass
-    ? "sp-lg-card sp-lg-rim flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-[18px] transition-colors"
+    ? `flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-[14px] transition-colors ${
+        isLight
+          ? "bg-white/[0.42] border border-slate-900/[0.05]"
+          : "bg-white/[0.05] border border-white/[0.08]"
+      }`
     : "flex items-center justify-between gap-3 px-3 py-2 rounded-lg border border-[var(--sp-border)] bg-[var(--sp-bg)]";
 
   return (

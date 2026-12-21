@@ -259,10 +259,10 @@ export const SmokeChartCard = React.memo(function SmokeChartCard({
           {title}
         </div>
         <div
-          className={`font-mono text-[10.5px] font-medium whitespace-nowrap shrink-0 ${
+          className={`text-[10.5px] font-medium tabular-nums whitespace-nowrap shrink-0 ${
             isGlass
-              ? "sp-lg-pill px-2.5 py-0.5 rounded-full text-[var(--sp-muted)]"
-              : "text-[var(--sp-subtle)]"
+              ? "px-2 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.07] text-[var(--sp-muted)]"
+              : "font-mono text-[var(--sp-subtle)]"
           }`}
         >
           {metaText}
@@ -374,10 +374,10 @@ export const SmokeChartCard = React.memo(function SmokeChartCard({
       </div>
 
       <div
-        className={`mt-auto min-h-[46px] px-3 py-2 border-t flex flex-wrap content-start gap-x-3 gap-y-1.5 text-[11px] font-mono text-[var(--sp-muted)] ${
+        className={`mt-auto min-h-[42px] px-3.5 py-2 border-t flex flex-wrap content-center gap-x-3 gap-y-1 text-[11px] tabular-nums text-[var(--sp-muted)] ${
           isGlass
-            ? "border-white/30 dark:border-white/[0.08] bg-white/[0.10] dark:bg-white/[0.02]"
-            : "border-[var(--sp-border-soft)] bg-[var(--sp-surface)]/80"
+            ? "border-slate-900/[0.06] dark:border-white/[0.07] bg-black/[0.015] dark:bg-white/[0.02]"
+            : "border-[var(--sp-border-soft)] bg-[var(--sp-surface)]/80 font-mono"
         }`}
       >
         {lg ? (

@@ -206,10 +206,10 @@ function PublicSmokePingPage() {
               {isGlass ? (
                 <GlassPopover from="top" tempo="quick">
                   <GlassPopoverTrigger
-                    className={`!h-7 !px-3 !text-xs !font-medium [&>span]:!opacity-100 ${
+                    className={`!h-7 !px-3 !text-xs !font-medium !rounded-full [&>span]:!opacity-100 ${
                       isLight
-                        ? "!bg-white/62 hover:!bg-white/80 !text-slate-900 !border !border-white/82"
-                        : "!bg-white/[0.11] hover:!bg-white/[0.18] !text-white/95 !border !border-white/[0.20]"
+                        ? "!bg-white/[0.58] hover:!bg-white/[0.82] !text-slate-900 !border !border-white/85 !shadow-[0_1px_3px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.95)]"
+                        : "!bg-white/[0.12] hover:!bg-white/[0.20] !text-white/95 !border !border-white/[0.18] !shadow-[0_1px_4px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.22)]"
                     }`}
                     title="选择界面样式与主题"
                   >
@@ -220,7 +220,7 @@ function PublicSmokePingPage() {
                     align="end"
                     sideOffset={8}
                     data-theme={isLight ? "light" : "dark"}
-                    className={`${isLight ? "sp-light !bg-white/[0.78] !text-slate-900" : "sp-dark !bg-[#101626]/[0.82] !text-white"} !w-[288px] !p-3.5 backdrop-blur-2xl backdrop-saturate-[1.6] sp-lg-rim`}
+                    className={`${isLight ? "sp-light !bg-white/[0.80] !text-slate-900" : "sp-dark !bg-[#111726]/[0.86] !text-white"} !w-[288px] !p-3.5 backdrop-blur-2xl backdrop-saturate-[1.8]`}
                   >
                     <GlassPopoverTitle className="!text-xs !mb-1">外观与主题设置</GlassPopoverTitle>
                     {renderAppearanceControls()}
@@ -252,8 +252,8 @@ function PublicSmokePingPage() {
         </SurfaceShell>
 
         <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-3.5 items-start">
-          {/* 左侧分组与靶点栏 */}
-          <SurfaceShell uiStyle={uiStyle} isLight={isLight} clearBackdrop={false} className="p-3">
+          {/* 左侧分组与靶点栏（sticky 跟随滚动，消除左侧下方大片空白） */}
+          <SurfaceShell uiStyle={uiStyle} isLight={isLight} clearBackdrop={false} className="p-3 lg:sticky lg:top-4">
             <div className="text-xs font-semibold text-[var(--sp-subtle)] uppercase tracking-wider mb-2">
               探测目标
             </div>
