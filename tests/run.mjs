@@ -66,6 +66,7 @@ import { buildAlertMessage, evaluateAndSendAlert, formatRfc3339Gmt8, formatTimeG
     assert.equal(mergedLegacy.public_visible, false);
     assert.equal(mergedLegacy.alert_loss_pct, 40);
     assert.equal(mergedLegacy.default_pings, 15);
+    assert.equal(mergedLegacy.alert_enabled, true);
     assert.equal(mergedLegacy.alert_mask_ip, false);
     assert.equal(mergedLegacy.inject_nav, true);
     assert.equal(mergedLegacy.legacy_extra, "keep");
@@ -77,6 +78,7 @@ import { buildAlertMessage, evaluateAndSendAlert, formatRfc3339Gmt8, formatTimeG
       default_pings: 999, // clamp to 50
       alert_loss_pct: 0,
       alert_cooldown_min: 0, // clamp to 1
+      alert_enabled: false,
       alert_mask_ip: true,
       compat_native_ping: false,
       default_nodes: ["n1", "n1", " ", "n2"],
@@ -85,6 +87,7 @@ import { buildAlertMessage, evaluateAndSendAlert, formatRfc3339Gmt8, formatTimeG
     assert.equal(savedSettings.default_pings, 50);
     assert.equal(savedSettings.alert_loss_pct, 0);
     assert.equal(savedSettings.alert_cooldown_min, 1);
+    assert.equal(savedSettings.alert_enabled, false);
     assert.deepEqual(savedSettings.default_nodes, ["n1", "n2"]);
     assert.equal(savedSettings.inject_nav, false);
 
@@ -94,6 +97,7 @@ import { buildAlertMessage, evaluateAndSendAlert, formatRfc3339Gmt8, formatTimeG
     );
     assert.equal(mergedAfter.public_visible, true);
     assert.equal(mergedAfter.alert_loss_pct, 0);
+    assert.equal(mergedAfter.alert_enabled, false);
     assert.equal(mergedAfter.inject_nav, false);
     assert.equal(mergedAfter.compat_native_ping, false);
 
@@ -350,6 +354,12 @@ import { buildAlertMessage, evaluateAndSendAlert, formatRfc3339Gmt8, formatTimeG
       assert.ok(sent[1].params.event.message.includes("0/20（0.0%）"));
       // 再次正常不重复发恢复
       assert.equal(await evaluateAndSendAlert({ ...baseArgs, bucket: okBucket, nowSec: 1797600660 }), "none");
+      assert.equal(sent.length, 2);
+      // 显式关闭告警通知开关后，连续异常与恢复均静默不发
+      const disabledCfg = { ...baseArgs.config, alert_enabled: false };
+      assert.equal(await evaluateAndSendAlert({ ...baseArgs, config: disabledCfg, bucket: badBucket, nowSec: 1797604000 }), "none");
+      assert.equal(await evaluateAndSendAlert({ ...baseArgs, config: disabledCfg, bucket: badBucket, nowSec: 1797604060 }), "none");
+      assert.equal(await evaluateAndSendAlert({ ...baseArgs, config: disabledCfg, bucket: okBucket, nowSec: 1797604120 }), "none");
       assert.equal(sent.length, 2);
     } finally {
       fs.rmSync(alertDir, { recursive: true, force: true });

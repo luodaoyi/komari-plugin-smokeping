@@ -101,6 +101,7 @@ export interface PluginSettings {
   default_pings: number;
   alert_loss_pct: number;
   alert_cooldown_min: number;
+  alert_enabled: boolean;
   alert_mask_ip: boolean;
   compat_native_ping: boolean;
   inject_nav: boolean;

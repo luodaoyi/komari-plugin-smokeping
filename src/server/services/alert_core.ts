@@ -191,6 +191,7 @@ export async function evaluateAndSendAlert(params: {
   nowSec?: number;
 }): Promise<"loss" | "recovery" | "none"> {
   const { target, nodeUuid, bucket, config: cfg, store: s, nodesMap, resolveTarget, rpc } = params;
+  if (cfg.alert_enabled === false) return "none";
   const threshold = Number(cfg.alert_loss_pct ?? 25);
   const cooldownMin = Math.max(1, Number(cfg.alert_cooldown_min ?? 30));
   const maskIp = cfg.alert_mask_ip !== false;

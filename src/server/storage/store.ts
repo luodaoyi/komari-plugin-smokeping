@@ -34,6 +34,7 @@ export interface PluginSettings {
   default_pings: number;
   alert_loss_pct: number;
   alert_cooldown_min: number;
+  alert_enabled: boolean;
   alert_mask_ip: boolean;
   compat_native_ping: boolean;
   inject_nav: boolean;
@@ -47,6 +48,7 @@ export const DEFAULT_PLUGIN_SETTINGS: PluginSettings = {
   default_pings: 20,
   alert_loss_pct: 25,
   alert_cooldown_min: 30,
+  alert_enabled: true,
   alert_mask_ip: true,
   compat_native_ping: true,
   inject_nav: true,
@@ -93,6 +95,7 @@ export function normalizePluginSettings(
       raw.alert_cooldown_min !== undefined
         ? clampInt(raw.alert_cooldown_min, base.alert_cooldown_min, 1, 1440)
         : base.alert_cooldown_min,
+    alert_enabled: typeof raw.alert_enabled === "boolean" ? raw.alert_enabled : base.alert_enabled,
     alert_mask_ip: typeof raw.alert_mask_ip === "boolean" ? raw.alert_mask_ip : base.alert_mask_ip,
     compat_native_ping:
       typeof raw.compat_native_ping === "boolean" ? raw.compat_native_ping : base.compat_native_ping,

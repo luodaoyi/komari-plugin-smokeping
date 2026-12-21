@@ -62,6 +62,7 @@ function AdminSmokePingPage() {
   const [cfgDefaultPings, setCfgDefaultPings] = useState(20);
   const [cfgAlertLossPct, setCfgAlertLossPct] = useState(25);
   const [cfgAlertCooldownMin, setCfgAlertCooldownMin] = useState(30);
+  const [cfgAlertEnabled, setCfgAlertEnabled] = useState(true);
   const [cfgAlertMaskIp, setCfgAlertMaskIp] = useState(true);
   const [cfgDefaultNodes, setCfgDefaultNodes] = useState<string[]>([]);
 
@@ -100,6 +101,7 @@ function AdminSmokePingPage() {
       setCfgDefaultPings(Number(cfg.default_pings ?? 20) || 20);
       setCfgAlertLossPct(cfg.alert_loss_pct !== undefined ? Number(cfg.alert_loss_pct) : 25);
       setCfgAlertCooldownMin(Number(cfg.alert_cooldown_min ?? 30) || 30);
+      setCfgAlertEnabled(cfg.alert_enabled !== false);
       setCfgAlertMaskIp(cfg.alert_mask_ip !== false);
       setCfgDefaultNodes(Array.isArray(cfg.default_nodes) ? cfg.default_nodes.map(String) : []);
       if (!targetNodeUuid && st.nodes?.length) setTargetNodeUuid(st.nodes[0].uuid);
@@ -137,6 +139,7 @@ function AdminSmokePingPage() {
         default_pings: cfgDefaultPings,
         alert_loss_pct: cfgAlertLossPct,
         alert_cooldown_min: cfgAlertCooldownMin,
+        alert_enabled: cfgAlertEnabled,
         alert_mask_ip: cfgAlertMaskIp,
         default_nodes: cfgDefaultNodes,
       });
@@ -295,7 +298,7 @@ function AdminSmokePingPage() {
               </ControlButton>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 text-xs">
               <div className={toggleCardCls}>
                 <div>
                   <div className="font-medium">公开访问烟雾图</div>
@@ -335,6 +338,20 @@ function AdminSmokePingPage() {
                   checked={cfgCompatNative}
                   label=""
                   onChange={setCfgCompatNative}
+                />
+              </div>
+
+              <div className={toggleCardCls}>
+                <div>
+                  <div className="font-medium">启用告警通知</div>
+                  <div className="text-[11px] text-[var(--sp-muted)] mt-0.5">关闭停发告警通知</div>
+                </div>
+                <AdaptiveSwitch
+                  uiStyle={defaultStyle}
+                  isLight={isLight}
+                  checked={cfgAlertEnabled}
+                  label=""
+                  onChange={setCfgAlertEnabled}
                 />
               </div>
 
