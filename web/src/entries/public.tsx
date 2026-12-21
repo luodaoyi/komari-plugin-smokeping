@@ -206,7 +206,11 @@ function PublicSmokePingPage() {
               {isGlass ? (
                 <GlassPopover from="top" tempo="quick">
                   <GlassPopoverTrigger
-                    className="!h-7 !px-3 !text-xs !font-medium !bg-white/38 dark:!bg-white/[0.12] !border-white/75 dark:!border-white/20 [&>span]:!opacity-100"
+                    className={`!h-7 !px-3 !text-xs !font-medium [&>span]:!opacity-100 ${
+                      isLight
+                        ? "!bg-white/62 hover:!bg-white/80 !text-slate-900 !border !border-white/82"
+                        : "!bg-white/[0.11] hover:!bg-white/[0.18] !text-white/95 !border !border-white/[0.20]"
+                    }`}
                     title="选择界面样式与主题"
                   >
                     <span className="relative z-10">外观与主题 ···</span>
@@ -216,7 +220,7 @@ function PublicSmokePingPage() {
                     align="end"
                     sideOffset={8}
                     data-theme={isLight ? "light" : "dark"}
-                    className={`${isLight ? "sp-light" : "sp-dark"} !w-[276px] !p-3.5`}
+                    className={`${isLight ? "sp-light !bg-white/[0.78] !text-slate-900" : "sp-dark !bg-[#101626]/[0.82] !text-white"} !w-[288px] !p-3.5 backdrop-blur-2xl backdrop-saturate-[1.6] sp-lg-rim`}
                   >
                     <GlassPopoverTitle className="!text-xs !mb-1">外观与主题设置</GlassPopoverTitle>
                     {renderAppearanceControls()}
@@ -272,12 +276,12 @@ function PublicSmokePingPage() {
                               setSelectedNodeUuid(t.nodes[0].uuid);
                             }
                           }}
-                          className={`w-full text-left px-2.5 py-2 rounded-xl border text-xs cursor-pointer transition-colors ${
+                          className={`w-full text-left px-2.5 py-2 rounded-xl border text-xs cursor-pointer transition-all ${
                             active
                               ? isGlass
-                                ? "border-white/75 dark:border-white/25 bg-white/35 dark:bg-white/[0.12] text-[var(--sp-text)] font-semibold shadow-sm"
+                                ? "border-transparent sp-lg-pill-active text-[var(--sp-text)] font-semibold"
                                 : "border-[var(--sp-accent)] bg-[var(--sp-panel2)] text-[var(--sp-text)] font-semibold"
-                              : "border-transparent hover:border-[var(--sp-border)] text-[var(--sp-muted)]"
+                              : "border-transparent hover:bg-white/[0.08] text-[var(--sp-muted)]"
                           }`}
                         >
                           <div className="truncate">{t.name}</div>

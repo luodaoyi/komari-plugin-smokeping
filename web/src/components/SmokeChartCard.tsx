@@ -261,7 +261,7 @@ export const SmokeChartCard = React.memo(function SmokeChartCard({
         <div
           className={`font-mono text-[10.5px] font-medium whitespace-nowrap shrink-0 ${
             isGlass
-              ? "px-2 py-0.5 rounded-full bg-white/30 dark:bg-white/[0.09] text-[var(--sp-muted)] border border-white/65 dark:border-white/[0.16] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]"
+              ? "sp-lg-pill px-2.5 py-0.5 rounded-full text-[var(--sp-muted)]"
               : "text-[var(--sp-subtle)]"
           }`}
         >
@@ -376,7 +376,7 @@ export const SmokeChartCard = React.memo(function SmokeChartCard({
       <div
         className={`mt-auto min-h-[46px] px-3 py-2 border-t flex flex-wrap content-start gap-x-3 gap-y-1.5 text-[11px] font-mono text-[var(--sp-muted)] ${
           isGlass
-            ? "border-white/45 dark:border-white/[0.10] bg-white/[0.14] dark:bg-black/15"
+            ? "border-white/30 dark:border-white/[0.08] bg-white/[0.10] dark:bg-white/[0.02]"
             : "border-[var(--sp-border-soft)] bg-[var(--sp-surface)]/80"
         }`}
       >
@@ -429,13 +429,31 @@ export const SmokeChartCard = React.memo(function SmokeChartCard({
       {hoverInfo &&
         createPortal(
           <div
-            className="fixed z-[99999] pointer-events-none px-2.5 py-2 rounded-md text-[11px] leading-relaxed font-mono shadow-lg border"
+            className="fixed z-[99999] pointer-events-none px-3 py-2.5 text-[11px] leading-relaxed font-mono tabular-nums"
             style={{
               left: hoverInfo.x,
               top: hoverInfo.y,
-              background: isLight ? "rgba(255,255,255,0.96)" : "rgba(17,19,24,0.96)",
-              borderColor: isLight ? "#d4d4d8" : "#2c313d",
-              color: isLight ? "#09090b" : "#f4f4f5",
+              borderRadius: isGlass ? 16 : 6,
+              background: isGlass
+                ? isLight
+                  ? "rgba(255,255,255,0.68)"
+                  : "rgba(18,24,38,0.72)"
+                : isLight
+                ? "rgba(255,255,255,0.96)"
+                : "rgba(17,19,24,0.96)",
+              backdropFilter: isGlass ? "blur(22px) saturate(1.85)" : undefined,
+              WebkitBackdropFilter: isGlass ? "blur(22px) saturate(1.85)" : undefined,
+              border: isGlass
+                ? isLight
+                  ? "1px solid rgba(255,255,255,0.88)"
+                  : "1px solid rgba(255,255,255,0.22)"
+                : `1px solid ${isLight ? "#d4d4d8" : "#2c313d"}`,
+              boxShadow: isGlass
+                ? isLight
+                  ? "0 14px 36px rgba(15,23,42,0.16), inset 0 1px 0 rgba(255,255,255,0.95)"
+                  : "0 16px 40px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,255,255,0.26)"
+                : "0 8px 24px rgba(0,0,0,0.22)",
+              color: isLight ? "#0f172a" : "#f5f7fa",
             }}
           >
             <div>

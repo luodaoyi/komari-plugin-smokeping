@@ -358,7 +358,11 @@ export function FloatingDrawer({
                 {isGlass ? (
                   <GlassPopover from="top" tempo="quick">
                     <GlassPopoverTrigger
-                      className="!h-7 !px-3 !text-xs !font-medium !bg-white/62 dark:!bg-white/[0.11] !border-white/80 dark:!border-white/[0.18] [&>span]:!opacity-100"
+                      className={`!h-7 !px-3 !text-xs !font-medium [&>span]:!opacity-100 ${
+                        isLight
+                          ? "!bg-white/62 hover:!bg-white/80 !text-slate-900 !border !border-white/82"
+                          : "!bg-white/[0.11] hover:!bg-white/[0.18] !text-white/95 !border !border-white/[0.20]"
+                      }`}
                       title="选择样式、主题与布局"
                     >
                       <span className="relative z-10">外观 ···</span>
@@ -368,7 +372,7 @@ export function FloatingDrawer({
                       align="end"
                       sideOffset={8}
                       data-theme={isLight ? "light" : "dark"}
-                      className={`${isLight ? "sp-light" : "sp-dark"} !w-[276px] !p-3.5`}
+                      className={`${isLight ? "sp-light !bg-white/[0.78] !text-slate-900" : "sp-dark !bg-[#101626]/[0.82] !text-white"} !w-[288px] !p-3.5 backdrop-blur-2xl backdrop-saturate-[1.6] sp-lg-rim`}
                     >
                       <GlassPopoverTitle className="!text-xs !mb-1">外观与显示设置</GlassPopoverTitle>
                       {renderSettingsPanelBody()}
@@ -435,36 +439,34 @@ export function FloatingDrawer({
               }`}
             >
               <div
-                className={`grid grid-cols-3 rounded-xl overflow-hidden border ${
+                className={`grid grid-cols-3 rounded-2xl overflow-hidden ${
                   isGlass
-                    ? isLight
-                      ? "border-white/70 bg-white/[0.22] shadow-[inset_0_1px_0_rgba(255,255,255,0.88)]"
-                      : "border-white/[0.16] bg-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
-                    : "border-[var(--sp-border)] bg-[var(--sp-bg)]/90 rounded-[6px]"
+                    ? "sp-lg-recessed"
+                    : "border border-[var(--sp-border)] bg-[var(--sp-bg)]/90 rounded-[6px]"
                 }`}
               >
                 <div
                   className={`px-2.5 py-1.5 border-r flex flex-col gap-0.5 min-w-0 ${
-                    isGlass ? "border-white/45 dark:border-white/[0.10]" : "border-[var(--sp-border)]"
+                    isGlass ? "border-white/45 dark:border-white/[0.12]" : "border-[var(--sp-border)]"
                   }`}
                 >
-                  <span className="text-[10.5px] text-[var(--sp-subtle)] font-medium whitespace-nowrap">靶点 / 链路</span>
+                  <span className="text-[10.5px] text-[var(--sp-muted)] font-medium whitespace-nowrap">靶点 / 链路</span>
                   <span className="text-[12.5px] font-semibold text-[var(--sp-text)] tabular-nums whitespace-nowrap truncate">
                     {kpis.targets}
                   </span>
                 </div>
                 <div
                   className={`px-2.5 py-1.5 border-r flex flex-col gap-0.5 min-w-0 ${
-                    isGlass ? "border-white/45 dark:border-white/[0.10]" : "border-[var(--sp-border)]"
+                    isGlass ? "border-white/45 dark:border-white/[0.12]" : "border-[var(--sp-border)]"
                   }`}
                 >
-                  <span className="text-[10.5px] text-[var(--sp-subtle)] font-medium whitespace-nowrap">中位延迟</span>
+                  <span className="text-[10.5px] text-[var(--sp-muted)] font-medium whitespace-nowrap">中位延迟</span>
                   <span className="text-[12.5px] font-semibold text-[var(--sp-text)] tabular-nums whitespace-nowrap truncate">
                     {kpis.med}
                   </span>
                 </div>
                 <div className="px-2.5 py-1.5 flex flex-col gap-0.5 min-w-0">
-                  <span className="text-[10.5px] text-[var(--sp-subtle)] font-medium whitespace-nowrap">链路状态</span>
+                  <span className="text-[10.5px] text-[var(--sp-muted)] font-medium whitespace-nowrap">链路状态</span>
                   <span className="text-[12.5px] font-semibold text-[var(--sp-text)] tabular-nums whitespace-nowrap truncate">
                     {kpis.loss}
                   </span>
@@ -472,9 +474,17 @@ export function FloatingDrawer({
               </div>
             </div>
 
-            {/* 可滚动图表区 */}
+            {/* 可滚动图表区（Scroll Edge 柔和渐隐遮罩，模仿 iOS 26 / macOS Tahoe Scroll Edge Effect） */}
             <div
               data-glass-skip=""
+              style={
+                isGlass
+                  ? {
+                      maskImage: "linear-gradient(to bottom, transparent 0%, #000 10px, #000 calc(100% - 16px), transparent 100%)",
+                      WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, #000 10px, #000 calc(100% - 16px), transparent 100%)",
+                    }
+                  : undefined
+              }
               className={`sp-scroll p-3.5 overflow-y-auto flex-1 min-h-0 ${
                 isGlass ? "bg-transparent" : "bg-[var(--sp-surface)]/75"
               }`}

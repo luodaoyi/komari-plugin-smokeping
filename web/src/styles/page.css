@@ -8,7 +8,8 @@
 
 body {
   margin: 0;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", Inter, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* 隐藏粗糙的浏览器原生数字输入框微调箭头 */
@@ -24,55 +25,267 @@ input[type="number"]::-webkit-inner-spin-button {
 
 .sp-page-root {
   min-height: 100vh;
-  --sp-bg: #080b12;
+  position: relative;
+  --sp-bg: #070b14;
   --sp-panel: #111318;
   --sp-panel2: #181b22;
   --sp-chart: #0b0d11;
   --sp-border: #2c313d;
   --sp-border-soft: #1f232c;
-  --sp-text: #f4f4f5;
-  --sp-muted: #a1a1aa;
-  --sp-subtle: #71717a;
+  --sp-text: #f5f7fa;
+  --sp-muted: rgba(235, 240, 248, 0.74);
+  --sp-subtle: rgba(215, 224, 240, 0.54);
   --sp-grid: rgba(148, 163, 184, 0.22);
   --sp-smoke: 226, 232, 240;
-  --sp-accent: #e4e4e7;
+  --sp-accent: #0a84ff;
   background: var(--sp-bg);
   color: var(--sp-text);
 }
 
 .sp-page-root.sp-light {
-  --sp-bg: #eaf1fb;
+  --sp-bg: #dfe9fb;
   --sp-panel: #ffffff;
   --sp-panel2: #f4f4f5;
   --sp-chart: #ffffff;
   --sp-border: #d4d4d8;
   --sp-border-soft: #e4e4e7;
   --sp-text: #0f172a;
-  --sp-muted: #475569;
-  --sp-subtle: #64748b;
+  --sp-muted: rgba(15, 23, 42, 0.68);
+  --sp-subtle: rgba(15, 23, 42, 0.5);
   --sp-grid: rgba(71, 85, 105, 0.2);
   --sp-smoke: 15, 23, 42;
-  --sp-accent: #0a84ff;
+  --sp-accent: #007aff;
 }
 
-/* 暗色液态玻璃环境光：深海靛蓝 + 紫罗兰 + 翡翠微光（延伸至中部让所有卡片均透出层次） */
+/* ============================================================
+ * Apple macOS Tahoe / iOS 26 风格光学景深壁纸（静态纯 CSS，零 GPU 动画开销）
+ * 高层次明暗弧光让每一块液态玻璃的折射、高光环和通透度都清晰显现。
+ * ============================================================ */
 .sp-page-root.sp-glass-bg {
-  background:
-    radial-gradient(960px 620px at 10% 4%, rgba(56, 189, 248, 0.28), transparent 62%),
-    radial-gradient(920px 640px at 88% 18%, rgba(168, 85, 247, 0.26), transparent 60%),
-    radial-gradient(880px 600px at 42% 48%, rgba(59, 130, 246, 0.22), transparent 62%),
-    radial-gradient(840px 580px at 78% 72%, rgba(16, 185, 129, 0.2), transparent 62%),
-    radial-gradient(760px 540px at 18% 88%, rgba(139, 92, 246, 0.2), transparent 62%),
-    var(--sp-bg);
+  background-color: #060a14;
+  background-image:
+    radial-gradient(640px 440px at 14% 12%, rgba(56, 189, 248, 0.42), transparent 64%),
+    radial-gradient(760px 560px at 84% 10%, rgba(139, 92, 246, 0.44), transparent 62%),
+    radial-gradient(680px 520px at 52% 42%, rgba(14, 165, 233, 0.28), transparent 64%),
+    radial-gradient(720px 540px at 18% 72%, rgba(16, 185, 129, 0.3), transparent 62%),
+    radial-gradient(740px 520px at 86% 76%, rgba(236, 72, 153, 0.26), transparent 62%),
+    radial-gradient(960px 620px at 48% 100%, rgba(37, 99, 235, 0.34), transparent 68%),
+    linear-gradient(155deg, #050914 0%, #0b1327 48%, #070d1a 100%);
+  background-attachment: fixed;
 }
 
-/* 亮色液态玻璃环境光：冰川天蓝 + 柔和薰衣草 + 晨雾青绿（铺满中段，消除白叠白） */
 .sp-page-root.sp-light.sp-glass-bg {
-  background:
-    radial-gradient(980px 640px at 6% -2%, rgba(56, 189, 248, 0.36), transparent 60%),
-    radial-gradient(920px 620px at 94% 8%, rgba(167, 139, 250, 0.34), transparent 58%),
-    radial-gradient(920px 620px at 48% 42%, rgba(96, 165, 250, 0.24), transparent 60%),
-    radial-gradient(860px 600px at 18% 68%, rgba(52, 211, 153, 0.24), transparent 60%),
-    radial-gradient(820px 560px at 84% 78%, rgba(244, 114, 182, 0.2), transparent 62%),
-    linear-gradient(135deg, #e4eeff 0%, #efe9ff 50%, #e1f6f0 100%);
+  background-color: #d8e6fb;
+  background-image:
+    radial-gradient(680px 480px at 10% 8%, rgba(56, 189, 248, 0.58), transparent 60%),
+    radial-gradient(780px 540px at 90% 6%, rgba(167, 139, 250, 0.56), transparent 58%),
+    radial-gradient(700px 520px at 46% 38%, rgba(96, 165, 250, 0.38), transparent 60%),
+    radial-gradient(700px 500px at 16% 74%, rgba(45, 212, 191, 0.42), transparent 60%),
+    radial-gradient(720px 520px at 86% 78%, rgba(244, 114, 182, 0.36), transparent 60%),
+    radial-gradient(980px 600px at 50% 100%, rgba(129, 140, 248, 0.34), transparent 66%),
+    linear-gradient(145deg, #dbe9ff 0%, #e9e4ff 50%, #d4f1ee 100%);
+  background-attachment: fixed;
+}
+
+/* ============================================================
+ * Apple Liquid Glass (iOS 26 / macOS Tahoe) 核心光学原语
+ * ============================================================ */
+/* 双角各向异性镜面高光环（左上主光源高光 → 对角淡出 → 右下二次反光） */
+.sp-lg-rim::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    142deg,
+    rgba(255, 255, 255, 0.52) 0%,
+    rgba(255, 255, 255, 0.14) 22%,
+    rgba(255, 255, 255, 0.03) 46%,
+    rgba(255, 255, 255, 0.07) 66%,
+    rgba(205, 230, 255, 0.28) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.sp-light .sp-lg-rim::before {
+  background: linear-gradient(
+    142deg,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(255, 255, 255, 0.58) 24%,
+    rgba(255, 255, 255, 0.16) 48%,
+    rgba(255, 255, 255, 0.28) 68%,
+    rgba(255, 255, 255, 0.82) 100%
+  );
+}
+
+/* 页面级一级玻璃面板（顶栏、侧栏、配置大卡） */
+.sp-lg-surface {
+  position: relative;
+  border: 0;
+  background: linear-gradient(
+    158deg,
+    rgba(28, 38, 62, 0.44) 0%,
+    rgba(13, 19, 34, 0.36) 55%,
+    rgba(18, 25, 44, 0.4) 100%
+  );
+  -webkit-backdrop-filter: blur(24px) saturate(1.8) brightness(0.96);
+  backdrop-filter: blur(24px) saturate(1.8) brightness(0.96);
+  box-shadow:
+    0 20px 50px -16px rgba(0, 0, 0, 0.48),
+    0 2px 10px rgba(0, 0, 0, 0.22),
+    0 0 0 0.5px rgba(0, 0, 0, 0.4),
+    inset 0 1px 1px rgba(255, 255, 255, 0.22),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.05);
+}
+.sp-light .sp-lg-surface {
+  background: linear-gradient(
+    158deg,
+    rgba(255, 255, 255, 0.48) 0%,
+    rgba(255, 255, 255, 0.28) 54%,
+    rgba(255, 255, 255, 0.38) 100%
+  );
+  -webkit-backdrop-filter: blur(24px) saturate(1.85) brightness(1.04);
+  backdrop-filter: blur(24px) saturate(1.85) brightness(1.04);
+  box-shadow:
+    0 20px 46px -18px rgba(15, 23, 42, 0.14),
+    0 2px 8px rgba(15, 23, 42, 0.05),
+    0 0 0 0.5px rgba(15, 23, 42, 0.06),
+    inset 0 1px 1px rgba(255, 255, 255, 0.94),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.38);
+}
+
+/* 二级透明图表卡片 / 开关子卡片 */
+.sp-lg-card {
+  position: relative;
+  border: 0;
+  background: linear-gradient(
+    160deg,
+    rgba(28, 38, 62, 0.36) 0%,
+    rgba(13, 19, 34, 0.26) 52%,
+    rgba(18, 25, 44, 0.32) 100%
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(1.75);
+  backdrop-filter: blur(22px) saturate(1.75);
+  box-shadow:
+    0 16px 38px -14px rgba(0, 0, 0, 0.44),
+    0 0 0 0.5px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.2),
+    inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.05);
+}
+.sp-light .sp-lg-card {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.44) 0%,
+    rgba(255, 255, 255, 0.25) 54%,
+    rgba(255, 255, 255, 0.35) 100%
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(1.85);
+  backdrop-filter: blur(22px) saturate(1.85);
+  box-shadow:
+    0 14px 34px -14px rgba(15, 23, 42, 0.12),
+    0 0 0 0.5px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.92),
+    inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.35);
+}
+
+/* 凹槽玻璃容器（分段轨道、KPI 槽） */
+.sp-lg-recessed {
+  position: relative;
+  border: 0;
+  background: rgba(6, 10, 20, 0.32);
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.11),
+    inset 0 1px 2px rgba(0, 0, 0, 0.3),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.08);
+}
+.sp-light .sp-lg-recessed {
+  background: rgba(15, 23, 42, 0.052);
+  box-shadow:
+    0 0 0 0.5px rgba(15, 23, 42, 0.055),
+    inset 0 1px 2px rgba(15, 23, 42, 0.075),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.72);
+}
+
+/* 凹槽玻璃输入框 */
+.sp-lg-input {
+  background: rgba(8, 12, 24, 0.34);
+  border: 0.5px solid rgba(255, 255, 255, 0.15);
+  color: #f5f7fa;
+  box-shadow:
+    inset 0 1px 2.5px rgba(0, 0, 0, 0.28),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.08);
+}
+.sp-lg-input:focus {
+  background: rgba(12, 18, 34, 0.48);
+  border-color: rgba(56, 189, 248, 0.65);
+  box-shadow:
+    0 0 0 3px rgba(10, 132, 255, 0.22),
+    inset 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+.sp-light .sp-lg-input {
+  background: rgba(255, 255, 255, 0.44);
+  border: 0.5px solid rgba(255, 255, 255, 0.85);
+  color: #0f172a;
+  box-shadow:
+    0 0 0 0.5px rgba(15, 23, 42, 0.06),
+    inset 0 1px 2.5px rgba(15, 23, 42, 0.07),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.9);
+}
+.sp-light .sp-lg-input:focus {
+  background: rgba(255, 255, 255, 0.74);
+  border-color: rgba(0, 122, 255, 0.55);
+  box-shadow:
+    0 0 0 3px rgba(0, 122, 255, 0.16),
+    inset 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+/* 晶莹微胶囊标签与选中态 */
+.sp-lg-pill {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.18),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.3);
+}
+.sp-light .sp-lg-pill {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.42) 100%);
+  box-shadow:
+    0 0 0 0.5px rgba(15, 23, 42, 0.07),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.96);
+}
+
+.sp-lg-pill-active {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.1) 100%);
+  box-shadow:
+    0 6px 18px -6px rgba(0, 0, 0, 0.36),
+    0 0 0 0.5px rgba(255, 255, 255, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+.sp-light .sp-lg-pill-active {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.56) 100%);
+  box-shadow:
+    0 6px 16px -6px rgba(15, 23, 42, 0.12),
+    0 0 0 0.5px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+/* Popover 内部分段控制可读性保障 */
+[data-glass-popup].sp-dark [role="radio"],
+[data-glass-popup].sp-dark [role="tab"] {
+  color: rgba(235, 242, 252, 0.72);
+}
+[data-glass-popup].sp-dark [role="radio"][aria-checked="true"],
+[data-glass-popup].sp-dark [role="tab"][aria-selected="true"] {
+  color: #ffffff;
+}
+[data-glass-popup].sp-light [role="radio"],
+[data-glass-popup].sp-light [role="tab"] {
+  color: rgba(15, 23, 42, 0.64);
+}
+[data-glass-popup].sp-light [role="radio"][aria-checked="true"],
+[data-glass-popup].sp-light [role="tab"][aria-selected="true"] {
+  color: #0f172a;
 }
