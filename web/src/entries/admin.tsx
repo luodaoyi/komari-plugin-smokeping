@@ -210,17 +210,15 @@ function AdminSmokePingPage() {
 
   const isGlass = defaultStyle === "liquid-glass";
   const fieldCls = isGlass
-    ? `w-full h-9 px-3 rounded-xl border text-xs font-medium tabular-nums outline-none transition-all ${
-        isLight
-          ? "bg-white/58 border-white/85 text-slate-900 placeholder:text-slate-400 shadow-[inset_0_1px_2px_rgba(15,23,42,0.06),0_1px_0_rgba(255,255,255,0.8)] focus:bg-white/88 focus:border-sky-400/70 focus:ring-2 focus:ring-sky-400/25"
-          : "bg-white/[0.07] border-white/[0.15] text-zinc-100 placeholder:text-zinc-500 shadow-[inset_0_1px_2px_rgba(0,0,0,0.3)] focus:bg-white/[0.12] focus:border-sky-400/60 focus:ring-2 focus:ring-sky-400/20"
+    ? `w-full h-9 px-3 rounded-xl text-xs font-medium tabular-nums outline-none transition-all sp-lg-input ${
+        isLight ? "placeholder:text-slate-400" : "placeholder:text-zinc-400/70"
       }`
     : "w-full h-8 px-2.5 rounded-md border border-[var(--sp-border)] bg-[var(--sp-bg)] text-[var(--sp-text)] text-xs outline-none";
   const toggleCardCls = isGlass
-    ? `flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl border backdrop-blur-md transition-colors ${
+    ? `flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-[14px] transition-colors ${
         isLight
-          ? "bg-white/52 border-white/85 shadow-[0_2px_10px_rgba(15,23,42,0.04),inset_0_1px_0_rgba(255,255,255,0.92)]"
-          : "bg-white/[0.055] border-white/[0.14] shadow-[0_4px_14px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.12)]"
+          ? "bg-white/[0.42] border border-slate-900/[0.05]"
+          : "bg-white/[0.05] border border-white/[0.08]"
       }`
     : "flex items-center justify-between gap-3 px-3 py-2 rounded-lg border border-[var(--sp-border)] bg-[var(--sp-bg)]";
 

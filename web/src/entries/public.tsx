@@ -206,7 +206,11 @@ function PublicSmokePingPage() {
               {isGlass ? (
                 <GlassPopover from="top" tempo="quick">
                   <GlassPopoverTrigger
-                    className="!h-7 !px-3 !text-xs !font-medium !bg-white/38 dark:!bg-white/[0.12] !border-white/75 dark:!border-white/20 [&>span]:!opacity-100"
+                    className={`!h-7 !px-3 !text-xs !font-medium !rounded-full [&>span]:!opacity-100 ${
+                      isLight
+                        ? "!bg-white/[0.58] hover:!bg-white/[0.82] !text-slate-900 !border !border-white/85 !shadow-[0_1px_3px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.95)]"
+                        : "!bg-white/[0.12] hover:!bg-white/[0.20] !text-white/95 !border !border-white/[0.18] !shadow-[0_1px_4px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.22)]"
+                    }`}
                     title="选择界面样式与主题"
                   >
                     <span className="relative z-10">外观与主题 ···</span>
@@ -216,7 +220,7 @@ function PublicSmokePingPage() {
                     align="end"
                     sideOffset={8}
                     data-theme={isLight ? "light" : "dark"}
-                    className={`${isLight ? "sp-light" : "sp-dark"} !w-[276px] !p-3.5`}
+                    className={`${isLight ? "sp-light !bg-white/[0.80] !text-slate-900" : "sp-dark !bg-[#111726]/[0.86] !text-white"} !w-[288px] !p-3.5 backdrop-blur-2xl backdrop-saturate-[1.8]`}
                   >
                     <GlassPopoverTitle className="!text-xs !mb-1">外观与主题设置</GlassPopoverTitle>
                     {renderAppearanceControls()}
@@ -248,8 +252,8 @@ function PublicSmokePingPage() {
         </SurfaceShell>
 
         <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-3.5 items-start">
-          {/* 左侧分组与靶点栏 */}
-          <SurfaceShell uiStyle={uiStyle} isLight={isLight} clearBackdrop={false} className="p-3">
+          {/* 左侧分组与靶点栏（sticky 跟随滚动，消除左侧下方大片空白） */}
+          <SurfaceShell uiStyle={uiStyle} isLight={isLight} clearBackdrop={false} className="p-3 lg:sticky lg:top-4">
             <div className="text-xs font-semibold text-[var(--sp-subtle)] uppercase tracking-wider mb-2">
               探测目标
             </div>
@@ -272,12 +276,12 @@ function PublicSmokePingPage() {
                               setSelectedNodeUuid(t.nodes[0].uuid);
                             }
                           }}
-                          className={`w-full text-left px-2.5 py-2 rounded-xl border text-xs cursor-pointer transition-colors ${
+                          className={`w-full text-left px-2.5 py-2 rounded-xl border text-xs cursor-pointer transition-all ${
                             active
                               ? isGlass
-                                ? "border-white/75 dark:border-white/25 bg-white/35 dark:bg-white/[0.12] text-[var(--sp-text)] font-semibold shadow-sm"
+                                ? "border-transparent sp-lg-pill-active text-[var(--sp-text)] font-semibold"
                                 : "border-[var(--sp-accent)] bg-[var(--sp-panel2)] text-[var(--sp-text)] font-semibold"
-                              : "border-transparent hover:border-[var(--sp-border)] text-[var(--sp-muted)]"
+                              : "border-transparent hover:bg-white/[0.08] text-[var(--sp-muted)]"
                           }`}
                         >
                           <div className="truncate">{t.name}</div>

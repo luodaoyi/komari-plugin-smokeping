@@ -65,8 +65,8 @@ import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW
 import { GlassStyles, whenSettled, type GlassOptics } from './glass-layer'
 
 const DESIGN_HEIGHT = 120
-/** The control is GlassButton's glass: its tint, no frost, its light and shadow. */
-const TINT = 0.6
+/** The control is GlassButton's glass: airy Apple Capsule frost tint so it matches sibling controls without turning dark buttons black. */
+const TINT = 0.16
 /**
  * The surface wears the glass of everything that opens over the page (a dialog's pane has the same
  * values, glass-dialog.tsx), from the moment it leaves the control. It is tuned over a page of
@@ -74,11 +74,11 @@ const TINT = 0.6
  * 11% of the sharp page through and is a little heavier at the rim, what shows through 1.5 times
  * as vivid, and a bend that stays close to the edge.
  */
-const CARD = { tint: 0.18, darkTint: 0.32, dark: [0, 0, 0] as Rgb, blur: 7, frostMix: 0.89, frostEdge: 1.15, saturation: 1.7, bendCurve: 12, bendDepth: 0.8 }
+const CARD = { tint: 0.64, darkTint: 0.80, dark: [0.047, 0.063, 0.102] as Rgb, blur: 18, frostMix: 0.96, frostEdge: 1.05, saturation: 1.22, bendCurve: 10, bendDepth: 0.55 }
 /** Under a control painted in its own colour, the surface's tint covers this much. */
 const FILLED = 0.92
-/** The surface has no light of its own: this 0.3 px line draws its edge (black at 8% on light glass, white at 79% on dark), a soft CSS shadow lifts it. */
-const LINE = { alpha: 0.08, darkAlpha: 0.79, width: 0.3 }
+/** The surface has no light of its own: this subtle line draws its edge, a soft CSS shadow lifts it. */
+const LINE = { alpha: 0.14, darkAlpha: 0.28, width: 0.6 }
 /**
  * The same glass as a GlassCard's props, for a card that belongs to a surface and lies beside it
  * (a menu's submenu): `<GlassCard {...SURFACE_CARD} />`.
@@ -135,8 +135,8 @@ const MAX_GROW_PX = 6
 const SETTLE = 0.16
 /** A morphing control lights up as it takes its surface back: this much of a press, at its middle. */
 const SETTLE_GLOW = 0.7
-/** What a morphing popup's light does to the content on it: how much it brightens it (× the light there), and the soft white bloom it leaves around it (px, alpha). */
-const CONTENT_GLOW = { lift: 0.55, bloom: 7, alpha: 0.65 }
+/** What a morphing popup's light does to the content on it: restrained subtle sheen (no blinding white flash). */
+const CONTENT_GLOW = { lift: 0.06, bloom: 0, alpha: 0 }
 /** Each letter of it: how long it takes (seconds), how long after the one before it starts, how soft it starts (CSS px). */
 const LETTER = { duration: 0.4, gap: 0.01, blur: 10 }
 /** A morphing surface's content follows each side of the glass, at most this much (×) off its even size: past it, text would look stretched. */
@@ -1025,7 +1025,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     const s = engine.resolveColor(surfaceColorOf(host.parentElement))
     surface = [s[0], s[1], s[2]]
     let light = 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2] > 0.5
-    tint = light ? [1, 1, 1] : [0, 0, 0]
+    tint = light ? [1, 1, 1] : [0.88, 0.92, 1]
     cover = TINT
     cardCover = light ? CARD.tint : CARD.darkTint
     cardTint = light ? [1, 1, 1] : CARD.dark

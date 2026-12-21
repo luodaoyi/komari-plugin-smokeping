@@ -1448,7 +1448,18 @@ void main() {
         outColor = vec4(frost, 1.0);
         return;
       }
-      glass = frost;
+      // Liquid Glass meniscus: inside the curved bevel (x < 1), let crisp refracted chromatic
+      // lensing shine through over the soft frosted interior so edges physically bend the page.
+      if (uFrostMix < 1.0 && x < 0.999) {
+        float rimLens = (1.0 - uFrostMix) * pow(1.0 - x, 1.35);
+        float sharpLod = max(uBlurShift + 0.35, 0.0);
+        vec3 sharp = split
+          ? vec3(backdrop(toUv(base + spread), sharpLod).r, backdrop(toUv(base), sharpLod).g, backdrop(toUv(base - spread), sharpLod).b)
+          : backdrop(toUv(base), sharpLod);
+        glass = mix(frost, sharp, clamp(rimLens, 0.0, 1.0));
+      } else {
+        glass = frost;
+      }
     } else if (split) {
       // Seven readings along the bend: red weighted to the far end, blue to the near, green
       // between, each as soft as the readings are apart, so the colours run into each other.
